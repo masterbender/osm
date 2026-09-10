@@ -371,7 +371,7 @@ ListView {
     }
 
     Shortcut {
-        sequence: "Ctrl+5"
+        sequence: applicationShortcuts.sequences["showHiddenSources"]
         onActivated: {
             sourceModel.layoutChanged();
         }

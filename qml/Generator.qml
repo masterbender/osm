@@ -96,7 +96,7 @@ Item {
             }
 
             Shortcut {
-                sequence: "Ctrl+G"
+                sequence: applicationShortcuts.sequences["generatorToggle"]
                 onActivated: currentGenerator.enabled = !currentGenerator.enabled;
             }
         }

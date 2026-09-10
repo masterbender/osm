@@ -48,6 +48,7 @@ SOURCES += src/main.cpp \
     src/common/wavfile.cpp \
     src/common/workingfolder.cpp \
     src/common/appearance.cpp \
+    src/common/shortcuts.cpp \
     src/common/logger.cpp \
     src/common/notifier.cpp \
     src/common/profiler.cpp \
@@ -211,6 +212,7 @@ HEADERS += \
     src/generator/wav.h \
     src/inputdevice.h \
     src/common/appearance.h \
+    src/common/shortcuts.h \
     src/common/logger.h \
     src/generator/mnoise.h \
     src/common/notifier.h \

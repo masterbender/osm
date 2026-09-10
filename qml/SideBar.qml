@@ -56,19 +56,19 @@ Item {
                 }
 
                 Shortcut {
-                    sequence: "Ctrl+1"
+                    sequence: applicationShortcuts.sequences["showChart1"]
                     onActivated: chartsCount.currentIndex = 0;
                 }
                 Shortcut {
-                    sequence: "Ctrl+2"
+                    sequence: applicationShortcuts.sequences["showChart2"]
                     onActivated: chartsCount.currentIndex = 1;
                 }
                 Shortcut {
-                    sequence: "Ctrl+3"
+                    sequence: applicationShortcuts.sequences["showChart3"]
                     onActivated: chartsCount.currentIndex = 2;
                 }
                 Shortcut {
-                    sequence: "Ctrl+4"
+                    sequence: applicationShortcuts.sequences["chartsEqualHeights"]
                     onActivated: {
                         applicationWindow.charts.autoHeight();
                     }
@@ -181,7 +181,7 @@ Item {
         }
 
         Shortcut {
-            sequence: "Ctrl+X"
+            sequence: applicationShortcuts.sequences["storeAll"]
             context: Qt.ApplicationShortcut
             onActivated: {
                 for (var i = 0; i < sourceList.count; i++) {
@@ -199,7 +199,7 @@ Item {
         }
 
         Shortcut {
-            sequence: "Ctrl+R"
+            sequence: applicationShortcuts.sequences["resetAverages"]
             context: Qt.ApplicationShortcut
             onActivated: {
                 for (var i = 0; i < sourceList.count; i++) {

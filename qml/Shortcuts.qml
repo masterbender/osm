@@ -26,71 +26,204 @@ Popup {
     focus: true
     padding: 25
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    width: text.paintedWidth + popup.padding * 2
+    width: 420
     height: applicationWindow.height - popup.padding * 2
+
+    //keeps track of which row (by shortcut id) is currently recording a new key combination
+    property string recordingId: ""
+
+    function keyEventToSequence(event) {
+        var parts = [];
+        if (event.modifiers & Qt.ControlModifier) parts.push("Ctrl");
+        if (event.modifiers & Qt.AltModifier) parts.push("Alt");
+        if (event.modifiers & Qt.ShiftModifier) parts.push("Shift");
+        if (event.modifiers & Qt.MetaModifier) parts.push("Meta");
+
+        var keyString = keyToString(event.key);
+        if (!keyString) {
+            return "";
+        }
+        parts.push(keyString);
+        return parts.join("+");
+    }
+
+    function keyToString(key) {
+        //printable keys (letters, digits, punctuation)
+        if (key >= Qt.Key_A && key <= Qt.Key_Z) {
+            return String.fromCharCode(key);
+        }
+        if (key >= Qt.Key_0 && key <= Qt.Key_9) {
+            return String.fromCharCode(key);
+        }
+        if (key >= Qt.Key_F1 && key <= Qt.Key_F35) {
+            return "F" + (key - Qt.Key_F1 + 1);
+        }
+
+        switch (key) {
+            case Qt.Key_Escape: return "";
+            case Qt.Key_Control:
+            case Qt.Key_Shift:
+            case Qt.Key_Alt:
+            case Qt.Key_Meta:
+                return ""; //lone modifier press, wait for a real key
+            case Qt.Key_Space: return "Space";
+            case Qt.Key_Tab: return "Tab";
+            case Qt.Key_Backspace: return "Backspace";
+            case Qt.Key_Return:
+            case Qt.Key_Enter: return "Return";
+            case Qt.Key_Delete: return "Delete";
+            case Qt.Key_Home: return "Home";
+            case Qt.Key_End: return "End";
+            case Qt.Key_PageUp: return "PgUp";
+            case Qt.Key_PageDown: return "PgDown";
+            case Qt.Key_Left: return "Left";
+            case Qt.Key_Right: return "Right";
+            case Qt.Key_Up: return "Up";
+            case Qt.Key_Down: return "Down";
+            case Qt.Key_Comma: return ",";
+            case Qt.Key_Period: return ".";
+            case Qt.Key_Minus: return "-";
+            case Qt.Key_Plus: return "+";
+        }
+        return "";
+    }
 
     ColumnLayout {
         id: content
         anchors.fill: parent
+        spacing: 10
 
-        Flickable {
-            contentWidth: text.width
-            contentHeight: text.height
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Click a shortcut to change it, then press the new key combination")
+            wrapMode: Text.WordWrap
+            font.italic: true
+            opacity: 0.7
+        }
+
+        ListView {
+            id: list
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            model: applicationShortcuts
+            section.property: "category"
+            section.criteria: ViewSection.FullString
+            ScrollIndicator.vertical: ScrollIndicator {}
 
-            Label {
-                id:text
-                horizontalAlignment: Text.AlignHCenter
-                textFormat: Text.RichText
-                text: qsTr("
-                    <style>
-                    td {padding:2px;}
-                    th {padding-top:20px;}
-                    </style>
-                    <table>
-                    <tr><th colspan='2' style='padding-top:0px;'>Project</th></tr>
-                    <tr><td width='200'>%1+N</td><td>new project</td></tr>
-                    <tr><td>%1+S</td><td>save current measurements and stores</td></tr>
-                    <tr><td>%1+O</td><td>open saved project</td></tr>
-                    <tr><td>%1+I</td><td>import data</td></tr>
-
-                    <tr><th colspan='2'>Measurements</th></tr>
-                    <tr><td>%1+A</td><td>append new measurement</td></tr>
-                    <tr><td>%1+M</td><td>append new math source</td></tr>
-                    <tr><td>%1+L</td><td>append new equal Loudness contour</td></tr>
-                    <tr><td>%1+F</td><td>append new filter</td></tr>
-                    <tr><td>%1+E</td><td>append new equalizer</td></tr>
-                    <tr><td>%1+X</td><td>store all measurements</td></tr>
-                    <tr><td>%1+R</td><td>reset aveverages</td></tr>
-                    <tr><td>%1+C</td><td>store current measurement</td></tr>
-                    <tr><td>%1+9</td><td>apply estimated delay for current measuremts</td></tr>
-
-                    <tr><th colspan='2'>Generator</th></tr>
-                    <tr><td>%1+G</td><td>enable/disable generator</td></tr>
-
-                    <tr><th colspan='2'>Charts</th></tr>
-                    <tr><td>%1+1</td><td>show 1 chart</td></tr>
-                    <tr><td>%1+2</td><td>show 2 charts</td></tr>
-                    <tr><td>%1+3</td><td>show 3 charts</td></tr>
-                    <tr><td>%1+4</td><td>equal heights</td></tr>
-                    <tr><td>%1+5</td><td>show hidden sources</td></tr>
-                    <tr><td>right click</td><td>open wavelength calculator for current frequency (time for impulse)</td></tr>
-
-                    <tr><th colspan='2'>Tools</th></tr>
-                    <tr><td>%1+W</td><td>show wavelength calculator</td></tr>
-                    <tr><td>%1+D</td><td>toggle dark mode</td></tr>
-                    <tr><td>%1+T</td><td>show target trace</td></tr>
-                    <tr><td>%1+0</td><td>add group</td></tr>
-                    <tr><td>F1</td><td>show keys combinations</td></tr>
-                    <tr><td>F2</td><td>show info</td></tr>
-                    <tr><td>F3</td><td>check for update</td></tr>
-                    </table>
-                ").arg((Qt.platform.os == "osx" ? "⌘" : "Ctrl"));
+            section.delegate: Label {
+                width: list.width
+                topPadding: 16
+                bottomPadding: 4
+                font.bold: true
+                text: section
             }
 
-            ScrollIndicator.vertical: ScrollIndicator {}
+            delegate: RowLayout {
+                width: list.width
+                height: 36
+
+                Label {
+                    Layout.fillWidth: true
+                    text: model.description
+                    elide: Text.ElideRight
+                }
+
+                Button {
+                    id: recordButton
+                    Layout.preferredWidth: 130
+                    flat: false
+                    checkable: false
+                    focusPolicy: Qt.StrongFocus
+                    highlighted: popup.recordingId === model.id
+                    text: popup.recordingId === model.id ? qsTr("press a key…") : (model.sequence.length ? model.sequence : qsTr("none"))
+                    onClicked: {
+                        popup.recordingId = (popup.recordingId === model.id ? "" : model.id);
+                        if (popup.recordingId === model.id) {
+                            recordButton.forceActiveFocus();
+                        }
+                    }
+
+                    Keys.onPressed: {
+                        if (popup.recordingId !== model.id) {
+                            return;
+                        }
+                        event.accepted = true;
+                        if (event.key === Qt.Key_Escape) {
+                            popup.recordingId = "";
+                            return;
+                        }
+                        var newSequence = popup.keyEventToSequence(event);
+                        if (!newSequence) {
+                            return;
+                        }
+                        var owner = applicationShortcuts.ownerOf(newSequence, model.id);
+                        if (owner) {
+                            conflictDialog.pendingId = model.id;
+                            conflictDialog.pendingSequence = newSequence;
+                            conflictDialog.ownerId = owner;
+                            conflictDialog.open();
+                        } else {
+                            applicationShortcuts.setSequence(model.id, newSequence);
+                        }
+                        popup.recordingId = "";
+                    }
+                }
+
+                ToolButton {
+                    Layout.preferredWidth: 32
+                    text: "↻"
+                    enabled: !model.isDefault
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("reset to default (%1)").arg(model.defaultSequence)
+                    onClicked: applicationShortcuts.resetToDefault(model.id)
+                }
+            }
         }
+
+        Button {
+            Layout.alignment: Qt.AlignRight
+            text: qsTr("Reset all to defaults")
+            onClicked: resetAllDialog.open()
+        }
+    }
+
+    Dialog {
+        id: conflictDialog
+        property string pendingId: ""
+        property string pendingSequence: ""
+        property string ownerId: ""
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Shortcut already in use")
+        standardButtons: Dialog.Yes | Dialog.No
+
+        Label {
+            text: qsTr("\"%1\" is already used by another action.\nAssign it here anyway?").arg(conflictDialog.pendingSequence)
+            wrapMode: Text.WordWrap
+        }
+
+        onAccepted: {
+            applicationShortcuts.setSequence(conflictDialog.ownerId, "");
+            applicationShortcuts.setSequence(conflictDialog.pendingId, conflictDialog.pendingSequence);
+        }
+    }
+
+    Dialog {
+        id: resetAllDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Reset all shortcuts")
+        standardButtons: Dialog.Yes | Dialog.No
+
+        Label {
+            text: qsTr("Reset all shortcuts to their default key combinations?")
+            wrapMode: Text.WordWrap
+        }
+
+        onAccepted: applicationShortcuts.resetAll()
     }
 }

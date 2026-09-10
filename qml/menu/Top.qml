@@ -77,7 +77,7 @@ MenuBar {
         title: qsTr("&File")
         MenuItem {
             text: qsTr("&New")
-            shortcut: StandardKey.New
+            shortcut: applicationShortcuts.sequences["newProject"]
             onTriggered: {
                 dialog.title = qsTr("Create new workspace?")
                 dialog.accepted.connect(closeAccepted);
@@ -96,12 +96,12 @@ MenuBar {
         }
         MenuItem {
             text: qsTr("&Save")
-            shortcut: StandardKey.Save
+            shortcut: applicationShortcuts.sequences["saveProject"]
             onTriggered: saveDialog.open();
         }
         MenuItem {
             text: qsTr("&Open")
-            shortcut: StandardKey.Open
+            shortcut: applicationShortcuts.sequences["openProject"]
             onTriggered: openDialog.open()
         }
 
@@ -164,54 +164,54 @@ MenuBar {
         }
         MenuItem {
             text: qsTr("&Import")
-            shortcut: "Ctrl+I"
+            shortcut: applicationShortcuts.sequences["importData"]
             onTriggered: importDialog.open()
         }
         MenuItem {
             text: qsTr("&Add measurement")
-            shortcut: "Ctrl+A"
+            shortcut: applicationShortcuts.sequences["addMeasurement"]
             onTriggered: sourceList.addMeasurement();
         }
         MenuItem {
             text: qsTr("&Add math source")
-            shortcut: "Ctrl+M"
+            shortcut: applicationShortcuts.sequences["addMathSource"]
             onTriggered: sourceList.addUnion();
         }
         MenuItem {
             text: qsTr("&Add standard line")
-            shortcut: "Ctrl+L"
+            shortcut: applicationShortcuts.sequences["addStandardLine"]
             onTriggered: sourceList.addStandardLine();
         }
         MenuItem {
             text: qsTr("&Add filter")
-            shortcut: "Ctrl+F"
+            shortcut: applicationShortcuts.sequences["addFilter"]
             onTriggered: sourceList.addFilter();
         }
         MenuItem {
             text: qsTr("&Add equalizer")
-            shortcut: "Ctrl+E"
+            shortcut: applicationShortcuts.sequences["addEqualizer"]
             onTriggered: sourceList.addEqualizer();
         }
         MenuItem {
             text: qsTr("&Add windowing")
-            shortcut: "Ctrl+W"
+            shortcut: applicationShortcuts.sequences["addWindowing"]
             onTriggered: sourceList.addWindowing();
         }
         MenuItem {
             text: qsTr("&Add Group")
-            shortcut: "Ctrl+0"
+            shortcut: applicationShortcuts.sequences["addGroup"]
             onTriggered: sourceList.addGroup();
         }
         MenuItem {
             text: qsTr("&Show target")
-            shortcut: "Ctrl+T"
+            shortcut: applicationShortcuts.sequences["showTarget"]
             checkable: true
             checked: targetTraceModel.show
             onCheckedChanged: targetTraceModel.show = checked
         }
         MenuItem {
             text: qsTr("Quit")
-            shortcut: StandardKey.Quit
+            shortcut: applicationShortcuts.sequences["quit"]
             onTriggered: applicationWindow.close();
         }
     }
@@ -220,7 +220,7 @@ MenuBar {
         MenuItem {
             id: darkModeSelect
             text: qsTr("&Dark Mode")
-            shortcut: "Ctrl+D"
+            shortcut: applicationShortcuts.sequences["darkMode"]
             checkable: true
             checked: applicationAppearance.darkMode
             onCheckedChanged: {
@@ -230,7 +230,7 @@ MenuBar {
         MenuItem {
             id: calculator
             text: qsTr("&Calculator")
-            shortcut: "Ctrl+K"
+            shortcut: applicationShortcuts.sequences["calculator"]
             checkable: false
             onTriggered: {
                 applicationWindow.properiesbar.open(null, "qrc:/Calculator.qml");
@@ -251,18 +251,18 @@ MenuBar {
         title: qsTr("&Help")
         MenuItem {
             text: qsTr("&Shortcuts")
-            shortcut: "F1"
+            shortcut: applicationShortcuts.sequences["showShortcuts"]
             checkable: false
             onTriggered: shortcutsPopup.open();
         }
         MenuItem {
             text: qsTr("About")
             onTriggered: aboutpopup.open();
-            shortcut: "F2"
+            shortcut: applicationShortcuts.sequences["showAbout"]
         }
         MenuItem {
             text: qsTr("Check for update")
-            shortcut: "F3"
+            shortcut: applicationShortcuts.sequences["checkUpdate"]
             onTriggered: update.show();
         }
     }

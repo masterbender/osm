@@ -394,12 +394,12 @@ Item {
             }
 
             Shortcut {
-                sequence: "Ctrl+C"
+                sequence: applicationShortcuts.sequences["storeCurrent"]
                 onActivated: measurementProperties.store()
             }
 
             Shortcut {
-                sequence: "Ctrl+9"
+                sequence: applicationShortcuts.sequences["estimatedDelay"]
                 onActivated: {
                     delaySpin.value = dataObjectData.estimated;
                 }
