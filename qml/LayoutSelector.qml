@@ -149,8 +149,8 @@ Item {
         }
 
         Button {
-            font.family: "Osm"
-            text: ""
+            font.family: "Lucide"
+            text: ""
             implicitWidth: 30
             flat: true
             enabled: layoutSelector.currentLayoutIndex >= 0
@@ -161,8 +161,8 @@ Item {
 
         Button {
             id: deleteButton
-            font.family: "Osm"
-            text: ""
+            font.family: "Lucide"
+            text: ""
             implicitWidth: 30
             flat: true
             enabled: layoutSelector.currentLayoutIndex >= 0

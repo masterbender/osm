@@ -126,8 +126,8 @@ Item {
             }
 
             Button {
-                font.family: "Osm"
-                text: "\ue804"
+                font.family: "Lucide"
+                text: "\ue064"
                 implicitWidth: 60
                 onClicked: fileDialog.open();
                 ToolTip.visible: hovered

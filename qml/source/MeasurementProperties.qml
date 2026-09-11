@@ -94,8 +94,8 @@ Item {
             }
 
             Button {
-                font.family: "Osm"
-                text: "\ue808"
+                font.family: "Lucide"
+                text: "\ue145"
                 onClicked: dataObjectData.resetAverage()
                 Layout.preferredWidth: (elementWidth - 5) / 2
                 Material.background: parent.Material.background

@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
     QFontDatabase::addApplicationFont(":/fonts/Roboto/Bold.ttf");
     QFontDatabase::addApplicationFont(":/fonts/Roboto/BoldItalic.ttf");
     QFontDatabase::addApplicationFont(":/fonts/Roboto/Italic.ttf");
-    QFontDatabase::addApplicationFont(":/fonts/osm.ttf");
+    QFontDatabase::addApplicationFont(":/fonts/lucide.ttf");
     QCoreApplication::setApplicationName("OpenSoundMeter");
     QCoreApplication::setApplicationVersion(APP_GIT_VERSION);
     QCoreApplication::setOrganizationName("opensoundmeter");

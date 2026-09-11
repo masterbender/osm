@@ -66,8 +66,8 @@ Item {
 
             RowLayout {
                 Label {
-                    font.family: "Osm"
-                    text: "\uf114"
+                    font.family: "Lucide"
+                    text: "\ue0d7"
                 }
 
                 Label {

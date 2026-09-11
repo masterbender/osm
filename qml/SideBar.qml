@@ -121,9 +121,9 @@ Item {
                 }
             }
             Button {
-                font.family: "Osm"
+                font.family: "Lucide"
                 font.pixelSize: 30
-                text: "\uf0C9"
+                text: "\ue115"
                 flat: true
                 onClicked: applicationWindow.sideMenu.open();
                 visible: applicationAppearance.showMenuBar ? false : true
@@ -170,8 +170,8 @@ Item {
 
                         Label {
                             Layout.preferredWidth: 28+16
-                            font.family: "Osm"
-                            text: "\ue80A"
+                            font.family: "Lucide"
+                            text: "\ue06e"
                             horizontalAlignment: Qt.AlignHCenter
                         }
 
@@ -320,8 +320,8 @@ Item {
             }
 
             Button {
-                font.family: "Osm"
-                text: "\ue807"
+                font.family: "Lucide"
+                text: "\ue25f"
                 flat: true
 
                 PropertiesOpener {

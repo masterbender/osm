@@ -188,9 +188,9 @@ Popup {
 
         Label {
             id: closeLabel
-            font.family: "Osm"
+            font.family: "Lucide"
             font.pixelSize: 20
-            text: "\ue803"
+            text: "\ue1b2"
         }
         onClicked: {
             popup.close();

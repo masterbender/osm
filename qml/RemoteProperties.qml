@@ -81,9 +81,9 @@ Item {
             }
 
             Button {
-                font.family: "Osm"
+                font.family: "Lucide"
                 font.bold: false
-                text: "\ue808"
+                text: "\ue145"
 
                 Material.background: parent.Material.background
                 onClicked: remoteClient.reset()

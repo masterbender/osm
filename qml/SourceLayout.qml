@@ -247,8 +247,8 @@ ListView {
 
                 Button {
                     id: cloneButton
-                    font.family: "Osm"
-                    text: "\uf24d"
+                    font.family: "Lucide"
+                    text: "\ue09e"
                     anchors.right: spacer.left
                     anchors.top: parent.top
                     flat: true
@@ -277,8 +277,8 @@ ListView {
 
                 Button {
                     id: deleteButton
-                    font.family: "Osm"
-                    text: "\ue801"
+                    font.family: "Lucide"
+                    text: "\ue18e"
                     anchors.right: parent.right
                     anchors.top: parent.top
                     flat: true

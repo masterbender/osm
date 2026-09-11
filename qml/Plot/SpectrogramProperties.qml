@@ -121,8 +121,8 @@ Item {
         }
 
         Button {
-            font.family: "Osm"
-            text: "\ue809"
+            font.family: "Lucide"
+            text: "\ue12e"
             implicitWidth: 60
             checkable: true
             checked: !dataObject.active
@@ -138,8 +138,8 @@ Item {
         }
 
         Button {
-            font.family: "Osm"
-            text: "\ue804"
+            font.family: "Lucide"
+            text: "\ue064"
             implicitWidth: 60
             onClicked: fileDialog.open();
             ToolTip.visible: hovered
