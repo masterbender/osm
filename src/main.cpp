@@ -118,6 +118,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<Notifier>("OpenSoundMeter", 1, 0, "Notifier");
     qmlRegisterType<Chart::MeterPlot>("OpenSoundMeter", 1, 0, "MeterPlot");
     qmlRegisterType<Source::Group>("OpenSoundMeter", 1, 0, "SourceGroup");
+    qmlRegisterSingletonType(QUrl(QStringLiteral("qrc:/Colors.qml")), "OpenSoundMeter", 1, 0, "Colors");
 #ifdef Q_OS_IOS
     //replace for QQuickControls2 FileDialog:
     qmlRegisterUncreatableMetaObject(filesystem::staticMetaObject, "OpenSoundMeter", 1, 0, "Filesystem",

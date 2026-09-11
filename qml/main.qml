@@ -68,12 +68,12 @@ ApplicationWindow {
     minimumWidth: 768
     minimumHeight: 540
     visibility: applicationAppearance.visibility
-    color: applicationAppearance.darkMode ? Material.backgroundColor : "#FFFFFF"
+    color: applicationAppearance.darkMode ? Material.backgroundColor : Colors.windowBackground
     Material.theme: applicationAppearance.darkMode ? Material.Dark : Material.Light
     Material.accent: Material.Indigo
 
     Rectangle {
-        color: applicationAppearance.darkMode ? Material.backgroundColor : "#ECECEC"
+        color: applicationAppearance.darkMode ? Material.backgroundColor : Colors.contentBackground
         height: applicationWindow.height
         anchors.fill: parent
         z: -1

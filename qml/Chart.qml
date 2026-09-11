@@ -342,7 +342,7 @@ Item {
             radius: 1.0
             samples: 9
             spread: 1
-            color: applicationAppearance.darkMode ? "#99000000" : "#99FFFFFF"
+            color: Colors.cursorShadow
             source: cursorText
         }
 
