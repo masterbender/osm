@@ -127,6 +127,12 @@ Item {
         anchors.margins: 4
         spacing: 8
 
+        Label {
+            text: qsTr("Layouts:")
+            verticalAlignment: Text.AlignVCenter
+            height: addButton.height
+        }
+
         Repeater {
             model: layoutSelector.names
 
@@ -138,6 +144,7 @@ Item {
         }
 
         Button {
+            id: addButton
             text: "+"
             implicitWidth: 30
             flat: true
