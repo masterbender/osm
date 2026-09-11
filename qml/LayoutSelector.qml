@@ -191,13 +191,14 @@ Item {
         title: qsTr("Save layout as")
         modal: true
         focus: true
+        width: 360
         x: (applicationWindow ? (applicationWindow.width  - width) / 2 : 100)
         y: (applicationWindow ? (applicationWindow.height - height) / 2 : 100)
         standardButtons: Dialog.Save | Dialog.Cancel
 
         TextField {
             id: nameField
-            width: 240
+            width: parent.width
             placeholderText: qsTr("layout name")
             selectByMouse: true
             onAccepted: saveAsDialog.accept()
