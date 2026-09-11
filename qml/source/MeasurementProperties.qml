@@ -233,15 +233,23 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
             }
 
+            DropDown {
+                id: referenceLevelCombo
+                readonly property var referenceLevels: [94, 104, 114]
+                Layout.alignment: Qt.AlignVCenter
+                model: ["94 dB", "104 dB", "114 dB"]
+                currentIndex: 0
+            }
+
             Button {
-                text: qsTr("94 dB");
+                font.family: "Lucide"
+                text: ""
                 onClicked: {
-                    dataObjectData.applyAutoGain(94 - 140);
+                    dataObjectData.applyAutoGain(referenceLevelCombo.referenceLevels[referenceLevelCombo.currentIndex] - 140);
                     gainSpinBox.value = dataObjectData.gain;
                 }
-                font.capitalization: Font.MixedCase
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("apply estimated gain for 94 dB SPL")
+                ToolTip.text: qsTr("apply estimated gain for %1 dB SPL").arg(referenceLevelCombo.referenceLevels[referenceLevelCombo.currentIndex])
             }
 
             SelectableSpinBox {
