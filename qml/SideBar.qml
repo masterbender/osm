@@ -37,11 +37,57 @@ import "source"
  * For detail settings the bottom bar is used.
  */
 Item {
+    id: root
     property Item list : sideList
     property int colorIndex: 6;
 
+    readonly property int minimumSidebarWidth: 160
+    readonly property int maximumSidebarWidth: 500
+    property real sidebarWidth: applicationSettings.value("layout/sidebar/width", 200)
+    onSidebarWidthChanged: applicationSettings.setValue("layout/sidebar/width", sidebarWidth)
+
+    Layout.preferredWidth: sidebarWidth
+    Layout.minimumWidth: minimumSidebarWidth
+    Layout.maximumWidth: maximumSidebarWidth
+
+    MouseArea {
+        id: dragHandle
+        width: 6
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        hoverEnabled: true
+        cursorShape: Qt.SizeHorCursor
+        z: 1
+
+        property real pressX: 0
+        property real pressWidth: 0
+
+        onPressed: {
+            pressX = mapToItem(applicationWindow.contentItem, mouse.x, mouse.y).x;
+            pressWidth = root.sidebarWidth;
+        }
+        onPositionChanged: {
+            if (!pressed) {
+                return;
+            }
+            var globalX = mapToItem(applicationWindow.contentItem, mouse.x, mouse.y).x;
+            var delta = pressX - globalX;
+            root.sidebarWidth = Math.max(root.minimumSidebarWidth,
+                                          Math.min(root.maximumSidebarWidth, pressWidth + delta));
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: dragHandle.pressed ? Material.accent : (dragHandle.containsMouse ? Colors.dragHandleHover : "transparent")
+        }
+    }
+
     ColumnLayout {
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: dragHandle.right
+        anchors.right: parent.right
         spacing: 5
 
         RowLayout {
