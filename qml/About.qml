@@ -196,6 +196,16 @@ Popup {
             popup.close();
         }
     }
+
+    CheckBox {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 10
+        anchors.bottomMargin: 10
+        text: qsTr("Don't show this dialog on startup")
+        checked: !applicationAppearance.showAboutOnStartup
+        onCheckedChanged: applicationAppearance.showAboutOnStartup = !checked
+    }
 }
 /*##^##
 Designer {

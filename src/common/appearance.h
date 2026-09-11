@@ -25,7 +25,8 @@ class Appearance : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool darkMode READ darkMode WRITE setDarkMode NOTIFY darkModeChanged)
-    Q_PROPERTY(bool showAboutOnStartup READ showAboutOnStartup CONSTANT)
+    Q_PROPERTY(bool showAboutOnStartup READ showAboutOnStartup WRITE setShowAboutOnStartup NOTIFY
+               showAboutOnStartupChanged)
     Q_PROPERTY(bool experimentFunctions READ experimentFunctions WRITE setExperimentFunctions NOTIFY
                experimentFunctionsChanged)
     Q_PROPERTY(bool showMenuBar READ showMenuBar CONSTANT)
@@ -49,6 +50,7 @@ public:
 
     bool showMenuBar() const;
     bool showAboutOnStartup() const;
+    void setShowAboutOnStartup(bool value);
 
     QWindow::Visibility visibility() const;
     int cursorOffset() const;
@@ -59,6 +61,7 @@ public slots:
 signals:
     void darkModeChanged(bool);
     void experimentFunctionsChanged(bool);
+    void showAboutOnStartupChanged(bool);
     void visibilityChanged();
 
 private:

@@ -87,7 +87,23 @@ bool Appearance::showAboutOnStartup() const
 #ifdef Q_OS_IOS
     return false;
 #endif
-    return true;
+    auto store = settings();
+    Q_ASSERT(store);
+
+    auto value = store->value("showAboutOnStartup", true);
+    return value.toBool();
+}
+
+void Appearance::setShowAboutOnStartup(bool value)
+{
+    if (value == showAboutOnStartup()) {
+        return;
+    }
+    auto store = settings();
+    Q_ASSERT(store);
+
+    store->setValue("showAboutOnStartup", value);
+    emit showAboutOnStartupChanged(value);
 }
 
 QWindow::Visibility Appearance::visibility() const

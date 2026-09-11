@@ -60,6 +60,10 @@ ApplicationWindow {
         applicationWindow.onHeightChanged.connect(function() {applicationSettings.setValue("mainwindow/height", height)});
         applicationWindow.onXChanged.connect(function() {applicationSettings.setValue("mainwindow/x", x)});
         applicationWindow.onYChanged.connect(function() {applicationSettings.setValue("mainwindow/y", y)});
+
+        if (applicationAppearance.showAboutOnStartup) {
+            aboutpopup.open();
+        }
     }
     minimumWidth: 768
     minimumHeight: 540
@@ -145,7 +149,6 @@ ApplicationWindow {
         y: 100
         width: applicationWindow.width - 200
         height: applicationWindow.height - 200
-        visible: applicationAppearance.showAboutOnStartup
     }
 
     Updater {
