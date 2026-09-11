@@ -31,6 +31,17 @@ Item {
         first.height = second.height = third.height = chartsLayout.height / count;
     }
 
+    function currentTypes() {
+        return [first.type, second.type, third.type];
+    }
+
+    function applyLayout(types, layoutCount) {
+        chartsLayout.count = layoutCount;
+        if (types && types.length > 0 && types[0]) first.type = types[0];
+        if (types && types.length > 1 && types[1]) second.type = types[1];
+        if (types && types.length > 2 && types[2]) third.type = types[2];
+    }
+
     function updateCount() {
         autoHeight();
         applicationSettings.setValue("layout/charts/count", count)

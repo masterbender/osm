@@ -112,35 +112,46 @@ ApplicationWindow {
 
     menuBar: (applicationAppearance.showMenuBar ? topMenu : null)
 
-    GridLayout {
+    ColumnLayout {
         anchors.fill: parent
-        flow: Qt.LeftToRight
-        columns: 2
-        columnSpacing: 0
-        rowSpacing: 0
+        spacing: 0
 
-        //Charts area
-        Charts {
-            id: charts
+        LayoutSelector {
+            id: layoutSelector
+            Layout.fillWidth: true
+        }
+
+        GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-        }
+            flow: Qt.LeftToRight
+            columns: 2
+            columnSpacing: 0
+            rowSpacing: 0
 
-        SideBar {
-            id: righttab
-            Layout.fillHeight: true
-            Layout.rowSpan: applicationWindow.narrowWindow ? 1 : 2
-            width: 200
-        }
+            //Charts area
+            Charts {
+                id: charts
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
 
-        //Properties area
-        PropetiesBar {
-            id: bottomtab
-            height: 120
-            Layout.fillWidth: true
-            Layout.columnSpan: applicationWindow.narrowWindow ? 2 : 1
-        }
+            SideBar {
+                id: righttab
+                Layout.fillHeight: true
+                Layout.rowSpan: applicationWindow.narrowWindow ? 1 : 2
+                width: 200
+            }
 
+            //Properties area
+            PropetiesBar {
+                id: bottomtab
+                height: 120
+                Layout.fillWidth: true
+                Layout.columnSpan: applicationWindow.narrowWindow ? 2 : 1
+            }
+
+        }
     }
 
     About {
