@@ -157,7 +157,7 @@ Item {
 
         Button {
             font.family: "Lucide"
-            text: ""
+            text: ""
             implicitWidth: 30
             flat: true
             enabled: layoutSelector.currentLayoutIndex >= 0
