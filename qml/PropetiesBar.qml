@@ -62,7 +62,32 @@ Item {
     property var inspector: null
     /// bottom-bar panel -> vertical inspector panel
     readonly property var inspectorPanels: ({
-        "qrc:/source/MeasurementProperties.qml": "qrc:/workspace/MeasurementInspector.qml"
+        "qrc:/source/MeasurementProperties.qml": "qrc:/workspace/MeasurementInspector.qml",
+        "qrc:/Plot/MagnitudeProperties.qml":     "qrc:/workspace/MagnitudeInspector.qml",
+        "qrc:/source/StoredProperties.qml": "qrc:/workspace/StoredInspector.qml",
+        "qrc:/source/UnionProperties.qml": "qrc:/workspace/UnionInspector.qml",
+        "qrc:/source/GroupProperties.qml": "qrc:/workspace/GroupInspector.qml",
+        "qrc:/source/RemoteItemProperties.qml": "qrc:/workspace/RemoteItemInspector.qml",
+        "qrc:/source/StandardLineProperties.qml": "qrc:/workspace/StandardLineInspector.qml",
+        "qrc:/source/WindowingProperties.qml": "qrc:/workspace/WindowingInspector.qml",
+        "qrc:/source/FilterProperties.qml": "qrc:/workspace/FilterInspector.qml",
+        "qrc:/source/EqualizerProperties.qml": "qrc:/workspace/EqualizerInspector.qml",
+        "qrc:/GeneratorProperties.qml": "qrc:/workspace/GeneratorInspector.qml",
+        "qrc:/RemoteProperties.qml": "qrc:/workspace/RemoteInspector.qml",
+        "qrc:/TargetTraceProperties.qml": "qrc:/workspace/TargetTraceInspector.qml",
+        "qrc:/Calculator.qml": "qrc:/workspace/CalculatorInspector.qml",
+        "qrc:/Plot/PhaseProperties.qml": "qrc:/workspace/PhaseInspector.qml",
+        "qrc:/Plot/CoherenceProperties.qml": "qrc:/workspace/CoherenceInspector.qml",
+        "qrc:/Plot/GroupDelayProperties.qml": "qrc:/workspace/GroupDelayInspector.qml",
+        "qrc:/Plot/PhaseDelayProperties.qml": "qrc:/workspace/PhaseDelayInspector.qml",
+        "qrc:/Plot/ImpulseProperties.qml": "qrc:/workspace/ImpulseInspector.qml",
+        "qrc:/Plot/StepProperties.qml": "qrc:/workspace/StepInspector.qml",
+        "qrc:/Plot/CrestFactorProperties.qml": "qrc:/workspace/CrestFactorInspector.qml",
+        "qrc:/Plot/RTAProperties.qml": "qrc:/workspace/RTAInspector.qml",
+        "qrc:/Plot/SpectrogramProperties.qml": "qrc:/workspace/SpectrogramInspector.qml",
+        "qrc:/Plot/LevelProperties.qml": "qrc:/workspace/LevelInspector.qml",
+        "qrc:/Plot/NyquistProperties.qml": "qrc:/workspace/NyquistInspector.qml",
+        "qrc:/SPL/MeterProperties.qml": "qrc:/workspace/MeterInspector.qml"
     })
     readonly property bool hasContent: currentQml !== null && !inInspector
     property bool inInspector: false

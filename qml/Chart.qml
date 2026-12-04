@@ -27,6 +27,7 @@ Item {
     id: chartview
     property alias type: chart.type
     property alias settings: chart.settings
+    readonly property var plot: chart.plot
 
     VariableChart {
         id: chart

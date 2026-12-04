@@ -12,7 +12,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 |---|---|---|---|
 | 1 | Workspace | 🚧 | 2–3 weeks |
 | 2 | Command palette | ✅ (first version) | 3–5 days |
-| 3 | Inspector migration (remaining panels) | ⬜ | 1–2 weeks |
+| 3 | Inspector migration (remaining panels) | ✅ (remote item untested) | 1–2 weeks |
 | 4 | Setup flow | ⬜ 🔧 | 2–4 weeks |
 | 5 | SPL monitor | ⬜ 🔧 | 1–2 weeks |
 | 6 | Trace library & compare | ⬜ 🔧 | 2–4 weeks |
@@ -64,7 +64,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 ### Inspector
 - ✅ Right-hand inspector column; it stays visible on windows ≥ 1280 px wide and otherwise appears when something is selected
 - ✅ Measurement inspector: input (device, channels, input filter, calibration), analysis (resolution, averaging, window, reset), delay (value, apply estimate, estimate/Δ, polarity), level (gain, 94 dB, reference offset), store snapshot
-- ✅ Old bottom-bar panels still work; the bar appears only for panels not yet migrated (see phase 3)
+- ✅ All panels open in the inspector (phase 3)
 - ⬜ "Track delay" (continuous delay following). Needs new logic in `Measurement`. 🔧
 - ⬜ Keep spin boxes in sync when a value is changed from outside (palette, remote)
 
@@ -96,42 +96,41 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 
 ## Phase 3: Inspector migration
 
-Each bottom-bar panel needs a vertical version. Register it in `PropetiesBar.inspectorPanels`; when this list is empty, the bottom bar can be removed.
+All bottom-bar panels now have a vertical version, registered in `PropetiesBar.inspectorPanels`. Every panel was opened in the running app and screenshotted, with no QML errors.
+
+**Shared building blocks** (in `qml/workspace/`)
+- ✅ `InspectorPage`, `InspectorSection`, `FieldRow`, `Hint`, `PanelTitle`, `SourceTitle`
+- ✅ `PlotAxesSection` (x/y ranges that stay in sync with mouse zoom) and `PlotOutputSection` (source filter, "Save plot as image…")
 
 **Sources**
-- ✅ `source/MeasurementProperties.qml` → `workspace/MeasurementInspector.qml`
-- ⬜ `source/StoredProperties.qml`
-- ⬜ `source/UnionProperties.qml`
-- ⬜ `source/GroupProperties.qml`
-- ⬜ `source/EqualizerProperties.qml`
-- ⬜ `source/FilterProperties.qml`
-- ⬜ `source/WindowingProperties.qml`
-- ⬜ `source/StandardLineProperties.qml`
-- ⬜ `source/RemoteItemProperties.qml`
+- ✅ Measurement → `MeasurementInspector.qml`
+- ✅ Stored → `StoredInspector.qml`
+- ✅ Math (Union) → `UnionInspector.qml`
+- ✅ Group → `GroupInspector.qml`
+- ✅ Equalizer → `EqualizerInspector.qml`
+- ✅ Filter → `FilterInspector.qml`
+- ✅ Windowing → `WindowingInspector.qml`
+- ✅ Standard line → `StandardLineInspector.qml`
+- 🚧 Remote item → `RemoteItemInspector.qml` (written, not yet tested: needs a remote connection)
 
 **Plots**
-- ⬜ `Plot/MagnitudeProperties.qml`
-- ⬜ `Plot/PhaseProperties.qml`
-- ⬜ `Plot/ImplulseProperties.qml`
-- ⬜ `Plot/StepProperties.qml`
-- ⬜ `Plot/RTAProperties.qml`
-- ⬜ `Plot/CoherenceProperties.qml`
-- ⬜ `Plot/GroupDelayProperties.qml`
-- ⬜ `Plot/PhaseDelayProperties.qml`
-- ⬜ `Plot/SpectrogramProperties.qml`
-- ⬜ `Plot/LevelProperties.qml`
-- ⬜ `Plot/CrestFactorProperties.qml`
-- ⬜ `Plot/NyquistProperties.qml`
-- ⬜ `SPL/MeterProperties.qml`
+- ✅ Magnitude, Phase, Impulse, Step, RTA, Coherence, Group delay, Phase delay, Spectrogram, Level, Crest factor, Nyquist → `<Type>Inspector.qml`
+- ✅ SPL meter → `MeterInspector.qml`
 
 **Other**
-- ⬜ `GeneratorProperties.qml`
-- ⬜ `RemoteProperties.qml`
-- ⬜ `TargetTraceProperties.qml`
-- ⬜ `Calculator.qml`
-- ⬜ Remove the bottom bar once all of the above are migrated
+- ✅ Generator → `GeneratorInspector.qml`
+- ✅ Remote → `RemoteInspector.qml`
+- ✅ Target curve → `TargetTraceInspector.qml`
+- ✅ Wavelength calculator → `CalculatorInspector.qml`
 
----
+**Follow-ups**
+- ⬜ Remove the old `*Properties.qml` files and the bottom bar. The bar is kept only as a fallback for panels missing from the map, and it is never shown now.
+- ⬜ RTA and Spectrogram build their axis rows inline (whole-number Hz/dB/s). Move them to `PlotAxesSection` (with `xDecimals: 0` and `xStep: 1`).
+- ⬜ Group delay and Phase delay have their own scaled y rows. Add `yScale` to `PlotAxesSection` and use it.
+- ⬜ RTA's y unit is hard-coded to "dB", even in phons mode (pre-existing).
+- ⬜ Spectrogram axis fields don't follow mouse zoom (pre-existing).
+- ⬜ `elements/TitledCombo.qml` and `elements/Select.qml` use an undefined name `none` in `ToolTip.visible` (pre-existing).
+- ⬜ Equalizer: the band list is still edited only on the Magnitude plot. Consider a band table in the inspector.
 
 ## Phase 4: New session / setup flow
 
@@ -174,4 +173,5 @@ Each bottom-bar panel needs a vertical version. Register it in `PropetiesBar.ins
 - **⌘K / Ctrl+K** opens the command palette (as in the design); the Calculator moved to **⌘⇧K**.
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.
-- Panels move into the inspector one at a time; the bottom bar remains as a fallback until phase 3 is finished.
+- Panels moved into the inspector one at a time. The old `*Properties.qml` files stay until the new panels have had some real use.
+- "Add group" moves the selected source into the new group (existing app behavior). Testing must clear the selection first: an automated test once deleted a stored trace this way. It was recovered from the autosave.

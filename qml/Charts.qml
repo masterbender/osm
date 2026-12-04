@@ -31,6 +31,12 @@ Item {
         first.height = second.height = third.height = chartsLayout.height / count;
     }
 
+    /// plot object of pane `index` (0 = top), e.g. to open its settings
+    function plotAt(index) {
+        var panes = [first, second, third];
+        return index >= 0 && index < panes.length ? panes[index].plot : null;
+    }
+
     /// types of the visible plots, top to bottom
     readonly property var layoutTypes: [first.type, second.type, third.type].slice(0, count)
 
