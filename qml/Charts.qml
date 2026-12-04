@@ -31,6 +31,48 @@ Item {
         first.height = second.height = third.height = chartsLayout.height / count;
     }
 
+    /// types of the visible plots, top to bottom
+    readonly property var layoutTypes: [first.type, second.type, third.type].slice(0, count)
+
+    function matchesLayout(types) {
+        if (types.length !== count) {
+            return false;
+        }
+        for (var i = 0; i < types.length; i++) {
+            if (layoutTypes[i] !== types[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// show `types` (1..3 plot type names) top to bottom
+    function applyLayout(types) {
+        var panes = [first, second, third];
+        for (var i = 0; i < types.length && i < panes.length; i++) {
+            panes[i].type = types[i];
+        }
+        count = Math.min(types.length, panes.length);
+        autoHeight();
+    }
+
+    /// make sure a plot of `type` is visible: reuse, add a pane, or replace the bottom one
+    function showType(type) {
+        var panes = [first, second, third];
+        for (var i = 0; i < count; i++) {
+            if (panes[i].type === type) {
+                return;
+            }
+        }
+        if (count < panes.length) {
+            panes[count].type = type;
+            count = count + 1;
+        } else {
+            panes[panes.length - 1].type = type;
+        }
+        autoHeight();
+    }
+
     function updateCount() {
         autoHeight();
         applicationSettings.setValue("layout/charts/count", count)

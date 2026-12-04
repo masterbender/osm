@@ -122,6 +122,7 @@ ListView {
             property bool held: false
             property int swipeStart: 0
             property var source: model.source
+            readonly property bool isCard: loaded.item && loaded.item.isCard === true
 
             acceptedButtons: Qt.LeftButton | Qt.RightButton
 
@@ -251,6 +252,12 @@ ListView {
                     text: "\uf24d"
                     anchors.right: spacer.left
                     anchors.top: parent.top
+                    anchors.topMargin: dragArea.isCard ? 9 : 0
+                    // Material defaults (48 px with 6 px insets) for the other source rows
+                    implicitHeight: dragArea.isCard ? 28 : 48
+                    topInset: dragArea.isCard ? 0 : 6
+                    bottomInset: dragArea.isCard ? 0 : 6
+                    opacity: dragArea.isCard && !dragArea.containsMouse ? 0 : 1
                     flat: true
                     font.pixelSize: 14
                     rightPadding: 4
@@ -280,7 +287,14 @@ ListView {
                     font.family: "Osm"
                     text: "\ue801"
                     anchors.right: parent.right
+                    anchors.rightMargin: loaded.item && loaded.item.actionsRightMargin ? loaded.item.actionsRightMargin : 0
                     anchors.top: parent.top
+                    anchors.topMargin: dragArea.isCard ? 9 : 0
+                    // Material defaults (48 px with 6 px insets) for the other source rows
+                    implicitHeight: dragArea.isCard ? 28 : 48
+                    topInset: dragArea.isCard ? 0 : 6
+                    bottomInset: dragArea.isCard ? 0 : 6
+                    opacity: dragArea.isCard && !dragArea.containsMouse ? 0 : 1
                     flat: true
                     font.pixelSize: 14
                     rightPadding: 4
@@ -354,7 +368,8 @@ ListView {
         z: 2
         border.color: sources.highlightColor
         border.width: 0.5
-        visible: sources.selectedIndex >= 0 ? true : false
+        // cards draw their own selection border
+        visible: sources.selectedIndex >= 0 && !(sideList.currentItem && sideList.currentItem.isCard)
         color: "transparent"
     }
 

@@ -385,6 +385,7 @@ Item {
     }
 
     DropDown {
+        id: typeSelect
         anchors.top: parent.top
         anchors.right: parent.right
         implicitWidth: 145
@@ -411,6 +412,17 @@ Item {
         }
         Component.onCompleted: {
             chart.type = model[currentIndex];
+        }
+
+        // keep the selector in sync when the type is changed from outside (view presets, palette)
+        Connections {
+            target: chart
+            function onTypeChanged() {
+                var index = typeSelect.model.indexOf(chart.type);
+                if (index >= 0 && index !== typeSelect.currentIndex) {
+                    typeSelect.currentIndex = index;
+                }
+            }
         }
     }
 }

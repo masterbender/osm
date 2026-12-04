@@ -18,14 +18,16 @@
 import QtQuick 2.7
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material 2.1
-import QtQuick.Layouts 1.1
+import QtQuick.Layouts 1.15
 import QtQuick.Window 2.2
 import QtQuick.Controls 1.4
 import QtQuick.Dialogs 1.2
 import SourceModel 1.0
 import OpenSoundMeter 1.0
 
+import Theme 1.0
 import "menu" as Menu
+import "workspace" as Workspace
 
 ApplicationWindow {
     id:applicationWindow
@@ -64,15 +66,99 @@ ApplicationWindow {
     minimumWidth: 768
     minimumHeight: 540
     visibility: applicationAppearance.visibility
-    color: applicationAppearance.darkMode ? Material.backgroundColor : "#FFFFFF"
+    color: Theme.background
     Material.theme: applicationAppearance.darkMode ? Material.Dark : Material.Light
-    Material.accent: Material.Indigo
+    Material.accent: Theme.accent
+    Material.background: Theme.raised
+    Material.foreground: Theme.text
 
     Rectangle {
-        color: applicationAppearance.darkMode ? Material.backgroundColor : "#ECECEC"
-        height: applicationWindow.height
         anchors.fill: parent
+        color: Theme.background
         z: -1
+    }
+
+    Binding {
+        target: Theme
+        property: "dark"
+        value: applicationAppearance.darkMode
+    }
+
+    /// view presets shown as tabs in the header and in the command palette
+    readonly property var viewPresets: [
+        { name: qsTr("Transfer"),    types: ["Magnitude", "Phase", "Impulse"] },
+        { name: qsTr("Impulse"),     types: ["Impulse", "Step"] },
+        { name: qsTr("RTA"),         types: ["Spectrum"] },
+        { name: qsTr("Spectrogram"), types: ["Spectrogram", "Spectrum"] },
+        { name: qsTr("SPL"),         types: ["Numeric", "Level"] }
+    ]
+
+    // project title in the header
+    property string projectTitle: qsTr("Untitled project")
+    property string projectSubtitle: qsTr("unsaved · autosave on")
+    function setProject(url, verb) {
+        var path = url ? url.toString() : "";
+        if (!path) {
+            return;
+        }
+        var name = decodeURIComponent(path.substring(path.lastIndexOf("/") + 1)).replace(/\.osm$/i, "");
+        projectTitle = name;
+        projectSubtitle = verb + " " + Qt.formatTime(new Date(), "hh:mm");
+    }
+    Connections {
+        target: sourceList
+        function onLoaded(url) {
+            applicationWindow.setProject(url, qsTr("opened"));
+        }
+    }
+
+    function confirmNewProject() {
+        dialog.title = qsTr("Create new workspace?");
+        dialog.accepted.connect(newProjectAccepted);
+        dialog.rejected.connect(newProjectDone);
+        dialog.open();
+    }
+    function newProjectAccepted() {
+        properiesbar.clear();
+        sourceList.reset();
+        projectTitle = qsTr("Untitled project");
+        projectSubtitle = qsTr("unsaved · autosave on");
+        newProjectDone();
+    }
+    function newProjectDone() {
+        dialog.accepted.disconnect(newProjectAccepted);
+        dialog.rejected.disconnect(newProjectDone);
+    }
+
+    // live measurement summary for the header and status bar (polled: sources have no aggregate signal)
+    property int liveCount: 0
+    property int measurementCount: 0
+    property var focusedMeasurement: null
+    Timer {
+        interval: 500
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            var live = 0, total = 0, first = null, focused = null;
+            for (var i = 0; i < sourceList.count; i++) {
+                var source = sourceList.get(i);
+                var data = source ? source.data : null;
+                if (!data || data.objectName !== "Measurement") {
+                    continue;
+                }
+                total++;
+                if (data.active) live++;
+                if (!first) first = data;
+            }
+            var selected = sourceList.selected;
+            if (selected && selected.data && selected.data.objectName === "Measurement") {
+                focused = selected.data;
+            }
+            applicationWindow.liveCount = live;
+            applicationWindow.measurementCount = total;
+            applicationWindow.focusedMeasurement = focused ? focused : first;
+        }
     }
 
     property bool askBeforeClose : true
@@ -108,35 +194,120 @@ ApplicationWindow {
 
     menuBar: (applicationAppearance.showMenuBar ? topMenu : null)
 
-    GridLayout {
+    ColumnLayout {
         anchors.fill: parent
-        flow: Qt.LeftToRight
-        columns: 2
-        columnSpacing: 0
-        rowSpacing: 0
+        spacing: 0
 
-        //Charts area
-        Charts {
-            id: charts
+        Workspace.Header {
+            id: header
+            Layout.fillWidth: true
+            projectTitle: applicationWindow.projectTitle
+            projectSubtitle: applicationWindow.projectSubtitle
+            liveCount: applicationWindow.liveCount
+            measurementCount: applicationWindow.measurementCount
+            chartsItem: charts
+            viewPresets: applicationWindow.viewPresets
+            onPaletteRequested: commandPalette.open()
+            onAboutRequested: aboutpopup.open()
+            onMenuRequested: sideMenu.open()
+            onGeneratorPropertiesRequested: bottomtab.open(undefined, "qrc:/GeneratorProperties.qml")
+        }
+
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            spacing: 0
+
+            SideBar {
+                id: righttab
+                Layout.fillHeight: true
+                Layout.preferredWidth: applicationWindow.narrowWindow ? 230 : 270
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                Charts {
+                    id: charts
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.margins: 8
+                }
+
+                // panels without an inspector version yet (plots, filters, groups, ...)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 128
+                    visible: bottomtab.hasContent
+                    color: Theme.surface
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Theme.border
+                    }
+
+                    PropetiesBar {
+                        id: bottomtab
+                        anchors.fill: parent
+                        anchors.topMargin: 4
+                        inspector: workspaceInspector
+                    }
+                }
+            }
+
+            Workspace.Inspector {
+                id: workspaceInspector
+                Layout.fillHeight: true
+                Layout.preferredWidth: 320
+                visible: hasContent || applicationWindow.width >= 1280
+                onCloseRequested: bottomtab.reset()
+            }
         }
 
-        SideBar {
-            id: righttab
-            Layout.fillHeight: true
-            Layout.rowSpan: applicationWindow.narrowWindow ? 1 : 2
-            width: 200
-        }
-
-        //Properties area
-        PropetiesBar {
-            id: bottomtab
-            height: 120
+        Workspace.StatusBar {
             Layout.fillWidth: true
-            Layout.columnSpan: applicationWindow.narrowWindow ? 2 : 1
+            measurement: applicationWindow.focusedMeasurement
+            sourceCount: sourceList.count
+            onRemoteRequested: bottomtab.open(undefined, "qrc:/RemoteProperties.qml")
         }
+    }
 
+    Workspace.CommandPalette {
+        id: commandPalette
+        chartsItem: charts
+        viewPresets: applicationWindow.viewPresets
+        propertiesBar: bottomtab
+    }
+
+    Shortcut {
+        sequence: "Ctrl+K"
+        context: Qt.ApplicationShortcut
+        onActivated: commandPalette.visible ? commandPalette.close() : commandPalette.open()
+    }
+
+    // moved here from SideBar / Generator, which no longer host these controls
+    Shortcut {
+        sequence: "Ctrl+1"
+        onActivated: charts.count = 1
+    }
+    Shortcut {
+        sequence: "Ctrl+2"
+        onActivated: charts.count = 2
+    }
+    Shortcut {
+        sequence: "Ctrl+3"
+        onActivated: charts.count = 3
+    }
+    Shortcut {
+        sequence: "Ctrl+4"
+        onActivated: charts.autoHeight()
+    }
+    Shortcut {
+        sequence: "Ctrl+G"
+        onActivated: header.generator.enabled = !header.generator.enabled
     }
 
     About {
@@ -179,7 +350,11 @@ ApplicationWindow {
         folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
         defaultSuffix: "osm"
         nameFilters: ["Open Sound Meter (*.osm)"]
-        onAccepted: sourceList.save(saveDialog.fileUrl);
+        onAccepted: {
+            if (sourceList.save(saveDialog.fileUrl)) {
+                applicationWindow.setProject(saveDialog.fileUrl, qsTr("saved"));
+            }
+        }
     }
 
     FileDialog {

@@ -67,5 +67,16 @@
         <file alias="source/Equalizer.qml">qml/source/Equalizer.qml</file>
         <file alias="source/EqualizerProperties.qml">qml/source/EqualizerProperties.qml</file>
         <file alias="EQPoints.qml">qml/EQPoints.qml</file>
+        <file alias="Theme.qml">qml/Theme.qml</file>
+        <file alias="workspace/Header.qml">qml/workspace/Header.qml</file>
+        <file alias="workspace/StatusBar.qml">qml/workspace/StatusBar.qml</file>
+        <file alias="workspace/Inspector.qml">qml/workspace/Inspector.qml</file>
+        <file alias="workspace/MeasurementInspector.qml">qml/workspace/MeasurementInspector.qml</file>
+        <file alias="workspace/CommandPalette.qml">qml/workspace/CommandPalette.qml</file>
+        <file alias="workspace/SectionLabel.qml">qml/workspace/SectionLabel.qml</file>
+        <file alias="workspace/Segmented.qml">qml/workspace/Segmented.qml</file>
+        <file alias="workspace/LevelBar.qml">qml/workspace/LevelBar.qml</file>
+        <file alias="workspace/PanelButton.qml">qml/workspace/PanelButton.qml</file>
+        <file alias="workspace/Kbd.qml">qml/workspace/Kbd.qml</file>
     </qresource>
 </RCC>

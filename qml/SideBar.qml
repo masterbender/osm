@@ -27,6 +27,8 @@ import SourceModel 1.0
 import OpenSoundMeter 1.0
 import "elements"
 import "source"
+import "workspace"
+import Theme 1.0
 
 /**
  * SideBar
@@ -40,51 +42,52 @@ Item {
     property Item list : sideList
     property int colorIndex: 6;
 
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.surface
+    }
+    Rectangle {
+        anchors.right: parent.right
+        width: 1
+        height: parent.height
+        color: Theme.border
+    }
+
+    Menu {
+        id: addMenu
+        MenuItem { text: qsTr("Measurement");   onTriggered: sourceList.addMeasurement() }
+        MenuItem { text: qsTr("Math source");   onTriggered: sourceList.addUnion() }
+        MenuItem { text: qsTr("Group");         onTriggered: sourceList.addGroup() }
+        MenuSeparator {}
+        MenuItem { text: qsTr("Equalizer");     onTriggered: sourceList.addEqualizer() }
+        MenuItem { text: qsTr("Filter");        onTriggered: sourceList.addFilter() }
+        MenuItem { text: qsTr("Windowing");     onTriggered: sourceList.addWindowing() }
+        MenuItem { text: qsTr("Standard line"); onTriggered: sourceList.addStandardLine() }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        spacing: 5
+        anchors.margins: 12
+        anchors.rightMargin: 13
+        spacing: 10
 
         RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            DropDown {
-                id: chartsCount
-                Layout.alignment: Qt.AlignHCenter
-                model: ["Single", "Double", "Three"]
-                currentIndex: charts.count - 1
-                onCurrentIndexChanged: {
-                    applicationWindow.charts.count = currentIndex + 1
-                }
-
-                Shortcut {
-                    sequence: "Ctrl+1"
-                    onActivated: chartsCount.currentIndex = 0;
-                }
-                Shortcut {
-                    sequence: "Ctrl+2"
-                    onActivated: chartsCount.currentIndex = 1;
-                }
-                Shortcut {
-                    sequence: "Ctrl+3"
-                    onActivated: chartsCount.currentIndex = 2;
-                }
-                Shortcut {
-                    sequence: "Ctrl+4"
-                    onActivated: {
-                        applicationWindow.charts.autoHeight();
-                    }
-                }
+            Layout.fillWidth: true
+            SectionLabel {
+                Layout.fillWidth: true
+                text: qsTr("Sources · %1").arg(sourceList.count)
             }
-            Button {
-                font.family: "Osm"
-                font.pixelSize: 30
-                text: "\uf0C9"
-                flat: true
-                onClicked: applicationWindow.sideMenu.open();
-                visible: applicationAppearance.showMenuBar ? false : true
+            PanelButton {
+                implicitWidth: 28
+                implicitHeight: 28
+                text: "+"
+                font.pixelSize: 16
+                onClicked: addMenu.popup()
+                ToolTip.visible: hovered
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Add source")
             }
         }
-
-        Generator {}
 
         TargetTrace {
             visible: targetTraceModel.show
@@ -211,84 +214,12 @@ Item {
             }
         }
 
-        RowLayout {
+        PanelButton {
             Layout.fillWidth: true
-            Layout.bottomMargin: 8
-
-            MouseArea {
-                Layout.alignment: Qt.AlignCenter
-                Layout.preferredHeight: aboutButton.height + aboutButton.topPadding + aboutButton.bottomPadding
-                Layout.fillWidth: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    aboutpopup.open();
-                }
-
-                RowLayout {
-                    spacing: 0
-                    anchors.fill: parent
-                    Layout.alignment: Qt.AlignCenter
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    Image {
-                        id: logoImage
-                        source: "qrc:/images/icons/white80.png"
-                        Layout.preferredHeight: 30
-                        Layout.preferredWidth: 30
-                        Layout.alignment: Qt.AlignCenter
-
-                        RotationAnimation on rotation {
-                            id: rotateImage
-                            from: 0
-                            to: 360
-                            duration: 1200
-                        }
-
-                        Timer {
-                            interval: 614657
-                            running: true
-                            repeat: true
-                            onTriggered: rotateImage.start()
-                        }
-                    }
-
-                    Label {
-                        id:aboutButton
-                        text: "ABOUT"
-                        verticalAlignment: Text.AlignVCenter
-                        rightPadding: 8
-                        leftPadding: 8
-                        bottomPadding: 8
-                        topPadding: 8
-                        font.pointSize: 11
-                        Material.foreground: Material.Indigo
-                        height: 48
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-
-            Button {
-                font.family: "Osm"
-                text: "\ue807"
-                flat: true
-
-                PropertiesOpener {
-                   propertiesQml: "qrc:/RemoteProperties.qml"
-                   onClicked: {
-                       open();
-                   }
-                }
-            }
-
-            Item {
-                Layout.preferredWidth: 0.1
-            }
+            implicitHeight: 40
+            variant: "dashed"
+            text: qsTr("+ Add source · group · math")
+            onClicked: addMenu.popup()
         }
     }
 }

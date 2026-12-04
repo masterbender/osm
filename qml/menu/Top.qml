@@ -230,7 +230,7 @@ MenuBar {
         MenuItem {
             id: calculator
             text: qsTr("&Calculator")
-            shortcut: "Ctrl+K"
+            shortcut: "Ctrl+Shift+K"
             checkable: false
             onTriggered: {
                 applicationWindow.properiesbar.open(null, "qrc:/Calculator.qml");

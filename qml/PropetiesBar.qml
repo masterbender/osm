@@ -58,22 +58,34 @@ Item {
         }
     }
 
+    /// Inspector item (workspace/Inspector.qml). Panels listed in inspectorPanels open there.
+    property var inspector: null
+    /// bottom-bar panel -> vertical inspector panel
+    readonly property var inspectorPanels: ({
+        "qrc:/source/MeasurementProperties.qml": "qrc:/workspace/MeasurementInspector.qml"
+    })
+    readonly property bool hasContent: currentQml !== null && !inInspector
+    property bool inInspector: false
+
     function open(pushObject, propertiesQml) {
         if (currentObject !== pushObject || currentQml !== propertiesQml) {
 
             reset();
             currentObject = pushObject;
             currentQml = propertiesQml;
-            if (propertiesQml) {
-                var item = propertiesStack.replace(
+            if (!propertiesQml) {
+                console.error("qml not set for ", pushObject);
+            } else if (inspector && inspectorPanels[propertiesQml]) {
+                inInspector = true;
+                inspector.show(pushObject, inspectorPanels[propertiesQml]);
+            } else {
+                propertiesStack.replace(
                         propertiesQml,
                         {
                             dataObject: pushObject
                         }
                 );
             }
-            else
-            console.error("qml not set for ", pushObject)
         }
         delete pushObject;
     }
@@ -81,6 +93,10 @@ Item {
     function reset() {
         propertiesStack.clear();
         propertiesStack.push(topView);
+        if (inspector) {
+            inspector.clear();
+        }
+        inInspector = false;
         currentObject = null;
         currentQml = null;
     }

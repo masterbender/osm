@@ -98,6 +98,7 @@ int main(int argc, char *argv[])
     auto server = remote::Server(generator);
     server.setSourceList(sourceList);
 
+    qmlRegisterSingletonType(QUrl(QStringLiteral("qrc:/Theme.qml")), "Theme", 1, 0, "Theme");
     qmlRegisterType<audio::DeviceModel>("Audio", 1, 0, "DeviceModel");
     qmlRegisterType<Chart::VariableChart>("OpenSoundMeter", 1, 0, "VariableChart");
     qmlRegisterUncreatableMetaObject(Filter::staticMetaObject, "Measurement", 1, 0, "FilterFrequency",

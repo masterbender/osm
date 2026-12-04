@@ -1,0 +1,353 @@
+/**
+ *  OSM
+ *  Copyright (C) 2026  Open Sound Meter contributors
+
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
+import Theme 1.0
+
+/**
+ * Workspace header: project, live state, generator, view presets, command palette.
+ */
+Rectangle {
+    id: header
+
+    property string projectTitle: qsTr("Untitled project")
+    property string projectSubtitle: ""
+    property int liveCount: 0
+    property int measurementCount: 0
+    property var chartsItem: null           // Charts.qml instance
+    property var viewPresets: []            // [{name, types: [...]}]
+    signal paletteRequested()
+    signal aboutRequested()
+    signal menuRequested()
+    signal generatorPropertiesRequested()
+
+    readonly property bool remoteGenerator: remoteClient.controlledGenerator && remoteClient.controlledGenerator.data ? true : false
+    readonly property var generator: remoteGenerator ? remoteClient.controlledGenerator.data : generatorModel
+
+    implicitHeight: 52
+    color: Theme.surface
+
+    Rectangle {
+        anchors.bottom: parent.bottom
+        width: parent.width
+        height: 1
+        color: Theme.border
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        spacing: 12
+
+        // logo + project
+        RowLayout {
+            spacing: 10
+            Layout.minimumWidth: 150
+            Layout.maximumWidth: 260
+
+            AbstractButton {
+                id: logo
+                implicitWidth: 28
+                implicitHeight: 28
+                hoverEnabled: true
+                onClicked: header.aboutRequested()
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("About Open Sound Meter")
+                ToolTip.delay: 600
+
+                background: Rectangle {
+                    radius: 7
+                    color: logo.hovered ? Theme.hover : Theme.control
+                    border.color: Theme.borderStrong
+                }
+                contentItem: Canvas {
+                    property color stroke: Theme.accent
+                    onStrokeChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = 2;
+                        ctx.lineCap = "round";
+                        ctx.beginPath();
+                        ctx.moveTo(5, 17);
+                        ctx.bezierCurveTo(8, 17, 8, 9, 11, 9);
+                        ctx.bezierCurveTo(14, 9, 14, 20, 17, 20);
+                        ctx.bezierCurveTo(20, 20, 20, 12, 23, 12);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            ColumnLayout {
+                spacing: 0
+                Layout.fillWidth: true
+                Label {
+                    Layout.fillWidth: true
+                    text: header.projectTitle
+                    elide: Text.ElideMiddle
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    color: Theme.text
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: header.projectSubtitle
+                    visible: text.length > 0
+                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    color: Theme.textMuted
+                }
+            }
+        }
+
+        // live state
+        Rectangle {
+            implicitHeight: 36
+            implicitWidth: liveRow.implicitWidth + 24
+            radius: Theme.radius
+            color: Theme.raised
+            border.color: Theme.borderStrong
+
+            Row {
+                id: liveRow
+                anchors.centerIn: parent
+                spacing: 8
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 8; height: 8; radius: 4
+                    color: header.liveCount > 0 ? Theme.ok : Theme.textFaint
+                }
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: header.liveCount > 0 ? qsTr("Measuring · %1 live").arg(header.liveCount) :
+                          header.measurementCount > 0 ? qsTr("Paused") : qsTr("No measurements")
+                    color: Theme.text
+                    font.pixelSize: Theme.fontSize
+                }
+            }
+        }
+
+        // generator
+        AbstractButton {
+            id: generatorButton
+            implicitHeight: 36
+            implicitWidth: contentItem.implicitWidth + 24
+            hoverEnabled: true
+            background: Rectangle {
+                radius: Theme.radius
+                color: generatorButton.down ? Theme.selected : (generatorButton.hovered ? Theme.hover : Theme.raised)
+                border.color: Theme.borderStrong
+            }
+            onClicked: header.generator.enabled = !header.generator.enabled
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: (header.generator.enabled ? qsTr("Stop generator") : qsTr("Start generator")) +
+                          " (" + Theme.shortcutText("Ctrl+G") + ")"
+
+            contentItem: Item {
+                implicitWidth: genRow.implicitWidth
+                implicitHeight: genRow.implicitHeight
+                Row {
+                    id: genRow
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Canvas {
+                        width: 16; height: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        property bool on: header.generator.enabled
+                        property color stroke: on ? Theme.warn : Theme.textMuted
+                        onStrokeChanged: requestPaint()
+                        onOnChanged: requestPaint()
+                        onPaint: {
+                            var ctx = getContext("2d");
+                            ctx.reset();
+                            ctx.strokeStyle = stroke;
+                            ctx.lineWidth = 1.6;
+                            ctx.lineJoin = "round";
+                            ctx.beginPath();
+                            if (on) {
+                                var pts = [[1,8],[3,4],[5,12],[7,2],[9,14],[11,5],[13,10],[15,8]];
+                                ctx.moveTo(pts[0][0], pts[0][1]);
+                                for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                            } else {
+                                ctx.moveTo(1, 8); ctx.lineTo(15, 8);
+                            }
+                            ctx.stroke();
+                        }
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: header.generator.enabled ? header.generatorTypeName() : qsTr("Generator off")
+                        color: header.generator.enabled ? Theme.warn : Theme.textMuted
+                        font.weight: header.generator.enabled ? Font.DemiBold : Font.Normal
+                        font.pixelSize: Theme.fontSize
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: header.generator.enabled
+                        text: Number(header.generator.gain).toFixed(0).replace("-", "−") + " dBFS" +
+                              (header.remoteGenerator ? " · @" + header.generator.host : "")
+                        color: Theme.textMuted
+                        font.family: Theme.monoFamily
+                        font.pixelSize: 12
+                    }
+                }
+            }
+        }
+
+        PanelButton {
+            variant: "ghost"
+            implicitHeight: 36
+            implicitWidth: 30
+            text: "⋯"
+            onClicked: header.generatorPropertiesRequested()
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Generator settings")
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // view presets
+        Rectangle {
+            id: viewTabs
+            implicitHeight: 38
+            implicitWidth: tabsRow.implicitWidth + 6
+            radius: 9
+            color: Theme.raised
+            border.color: Theme.border
+            visible: header.width > 1100
+
+            Row {
+                id: tabsRow
+                anchors.centerIn: parent
+                spacing: 2
+
+                Repeater {
+                    model: header.viewPresets
+                    delegate: AbstractButton {
+                        id: tab
+                        readonly property bool active: header.chartsItem ? header.chartsItem.matchesLayout(modelData.types) : false
+                        implicitHeight: 32
+                        implicitWidth: tabLabel.implicitWidth + 28
+                        hoverEnabled: true
+                        onClicked: header.chartsItem.applyLayout(modelData.types)
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: modelData.types.join(" · ")
+
+                        background: Rectangle {
+                            radius: 6
+                            color: tab.active ? Theme.selected : (tab.hovered ? Theme.hover : "transparent")
+                        }
+                        contentItem: Label {
+                            id: tabLabel
+                            text: modelData.name
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            color: tab.active ? Theme.text : Theme.textMuted
+                            font.weight: tab.active ? Font.Medium : Font.Normal
+                            font.pixelSize: Theme.fontSize
+                        }
+                    }
+                }
+            }
+        }
+
+        Segmented {
+            implicitWidth: 84
+            implicitHeight: 32
+            model: ["1", "2", "3"]
+            currentIndex: header.chartsItem ? header.chartsItem.count - 1 : 0
+            onActivated: header.chartsItem.count = index + 1
+            ToolTip.visible: hoverHandler.hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Number of plots (%1)").arg(Theme.shortcutText("Ctrl+1") + "…" + Theme.shortcutText("Ctrl+3"))
+            HoverHandler { id: hoverHandler }
+        }
+
+        // command palette
+        AbstractButton {
+            id: searchButton
+            implicitHeight: 36
+            Layout.preferredWidth: 210
+            hoverEnabled: true
+            onClicked: header.paletteRequested()
+
+            background: Rectangle {
+                radius: Theme.radius
+                color: searchButton.hovered ? Theme.hover : Theme.raised
+                border.color: Theme.borderStrong
+            }
+            contentItem: RowLayout {
+                spacing: 10
+                Canvas {
+                    Layout.leftMargin: 2
+                    implicitWidth: 15; implicitHeight: 15
+                    property color stroke: Theme.textMuted
+                    onStrokeChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = 1.6;
+                        ctx.lineCap = "round";
+                        ctx.beginPath();
+                        ctx.arc(6.5, 6.5, 4.7, 0, 2 * Math.PI);
+                        ctx.moveTo(10.3, 10.3);
+                        ctx.lineTo(14, 14);
+                        ctx.stroke();
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: qsTr("Search or run…")
+                    color: Theme.textMuted
+                    font.pixelSize: Theme.fontSize
+                    elide: Text.ElideRight
+                }
+                Kbd {
+                    text: Theme.shortcutText("Ctrl+K")
+                }
+            }
+            leftPadding: 12
+            rightPadding: 10
+        }
+
+        PanelButton {
+            visible: !applicationAppearance.showMenuBar
+            implicitHeight: 36
+            implicitWidth: 36
+            variant: "ghost"
+            text: "☰"
+            onClicked: header.menuRequested()
+        }
+    }
+
+    function generatorTypeName() {
+        var g = header.generator;
+        if (g && g.types && g.type >= 0 && g.type < g.types.length) {
+            return g.types[g.type];
+        }
+        return qsTr("Generator on");
+    }
+}

@@ -79,7 +79,8 @@ Popup {
                     <tr><td>right click</td><td>open wavelength calculator for current frequency (time for impulse)</td></tr>
 
                     <tr><th colspan='2'>Tools</th></tr>
-                    <tr><td>%1+W</td><td>show wavelength calculator</td></tr>
+                    <tr><td>%1+K</td><td>command palette: search and run commands</td></tr>
+                    <tr><td>%1+Shift+K</td><td>show wavelength calculator</td></tr>
                     <tr><td>%1+D</td><td>toggle dark mode</td></tr>
                     <tr><td>%1+T</td><td>show target trace</td></tr>
                     <tr><td>%1+0</td><td>add group</td></tr>
