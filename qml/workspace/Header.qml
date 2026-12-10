@@ -22,6 +22,8 @@ import Theme 1.0
 
 /**
  * Workspace header: project, live state, generator, view presets, command palette.
+ * When everything doesn't fit in one row, the view controls (presets and plot count)
+ * move to a second row instead of being cut off.
  */
 Rectangle {
     id: header
@@ -41,7 +43,21 @@ Rectangle {
     readonly property bool remoteGenerator: remoteClient.controlledGenerator && remoteClient.controlledGenerator.data ? true : false
     readonly property var generator: remoteGenerator ? remoteClient.controlledGenerator.data : generatorModel
 
-    implicitHeight: 52
+    readonly property int rowHeight: 52
+    readonly property int secondRowHeight: 44
+    readonly property int sideMargin: 16
+    readonly property int itemSpacing: 8
+
+    /// width one row needs at the items' natural sizes (project block clamped like its layout)
+    readonly property real oneRowWidth: 2 * sideMargin
+        + Math.min(projectRow.Layout.maximumWidth, Math.max(projectRow.Layout.minimumWidth, projectRow.implicitWidth))
+        + liveChip.implicitWidth + generatorButton.implicitWidth + generatorMore.implicitWidth
+        + viewsMeasure.implicitWidth + newSessionButton.implicitWidth + searchButton.Layout.minimumWidth
+        + (menuButton.visible ? menuButton.implicitWidth + itemSpacing : 0)
+        + 8 * itemSpacing     // between the 8 items, spacer included, plus a minimum gap
+    readonly property bool twoRows: oneRowWidth > width
+
+    implicitHeight: twoRows ? rowHeight + secondRowHeight : rowHeight
     color: Theme.surface
 
     Rectangle {
@@ -51,14 +67,89 @@ Rectangle {
         color: Theme.border
     }
 
+    // view presets + plot count, in the first row or the second
+    Component {
+        id: viewControls
+        RowLayout {
+            spacing: header.itemSpacing
+
+            Rectangle {
+                implicitHeight: 38
+                implicitWidth: tabsRow.implicitWidth + 6
+                radius: 9
+                color: Theme.raised
+                border.color: Theme.border
+
+                Row {
+                    id: tabsRow
+                    anchors.centerIn: parent
+                    spacing: 2
+
+                    Repeater {
+                        model: header.viewPresets
+                        delegate: AbstractButton {
+                            id: tab
+                            readonly property bool active: header.chartsItem ? header.chartsItem.matchesLayout(modelData.types) : false
+                            implicitHeight: 32
+                            implicitWidth: tabLabel.implicitWidth + 22
+                            hoverEnabled: true
+                            onClicked: header.chartsItem.applyLayout(modelData.types)
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: modelData.types.join(" · ")
+
+                            background: Rectangle {
+                                radius: 6
+                                color: tab.active ? Theme.selected : (tab.hovered ? Theme.hover : "transparent")
+                            }
+                            contentItem: Label {
+                                id: tabLabel
+                                text: modelData.name
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                color: tab.active ? Theme.text : Theme.textMuted
+                                font.weight: tab.active ? Font.Medium : Font.Normal
+                                font.pixelSize: Theme.fontSize
+                            }
+                        }
+                    }
+                }
+            }
+
+            Segmented {
+                implicitWidth: 84
+                implicitHeight: 32
+                model: ["1", "2", "3"]
+                currentIndex: header.chartsItem ? header.chartsItem.count - 1 : 0
+                onActivated: header.chartsItem.count = index + 1
+                ToolTip.visible: hoverHandler.hovered
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Number of plots (%1)").arg(Theme.shortcutText("Ctrl+1") + "…" + Theme.shortcutText("Ctrl+3"))
+                HoverHandler { id: hoverHandler }
+            }
+        }
+    }
+
+    // never shown: its width decides between one row and two
+    Loader {
+        id: viewsMeasure
+        visible: false
+        sourceComponent: viewControls
+    }
+
     RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        spacing: 12
+        id: firstRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: header.rowHeight
+        anchors.leftMargin: header.sideMargin
+        anchors.rightMargin: header.sideMargin
+        spacing: header.itemSpacing
 
         // logo + project
         RowLayout {
+            id: projectRow
             spacing: 10
             Layout.minimumWidth: 150
             Layout.maximumWidth: 260
@@ -126,6 +217,7 @@ Rectangle {
 
         // live state
         Rectangle {
+            id: liveChip
             implicitHeight: 36
             implicitWidth: liveRow.implicitWidth + 24
             radius: Theme.radius
@@ -222,6 +314,7 @@ Rectangle {
         }
 
         PanelButton {
+            id: generatorMore
             variant: "ghost"
             implicitHeight: 36
             implicitWidth: 30
@@ -234,65 +327,14 @@ Rectangle {
 
         Item { Layout.fillWidth: true }
 
-        // view presets
-        Rectangle {
-            id: viewTabs
-            implicitHeight: 38
-            implicitWidth: tabsRow.implicitWidth + 6
-            radius: 9
-            color: Theme.raised
-            border.color: Theme.border
-            visible: header.width > 1100
-
-            Row {
-                id: tabsRow
-                anchors.centerIn: parent
-                spacing: 2
-
-                Repeater {
-                    model: header.viewPresets
-                    delegate: AbstractButton {
-                        id: tab
-                        readonly property bool active: header.chartsItem ? header.chartsItem.matchesLayout(modelData.types) : false
-                        implicitHeight: 32
-                        implicitWidth: tabLabel.implicitWidth + 28
-                        hoverEnabled: true
-                        onClicked: header.chartsItem.applyLayout(modelData.types)
-                        ToolTip.visible: hovered
-                        ToolTip.delay: 600
-                        ToolTip.text: modelData.types.join(" · ")
-
-                        background: Rectangle {
-                            radius: 6
-                            color: tab.active ? Theme.selected : (tab.hovered ? Theme.hover : "transparent")
-                        }
-                        contentItem: Label {
-                            id: tabLabel
-                            text: modelData.name
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            color: tab.active ? Theme.text : Theme.textMuted
-                            font.weight: tab.active ? Font.Medium : Font.Normal
-                            font.pixelSize: Theme.fontSize
-                        }
-                    }
-                }
-            }
-        }
-
-        Segmented {
-            implicitWidth: 84
-            implicitHeight: 32
-            model: ["1", "2", "3"]
-            currentIndex: header.chartsItem ? header.chartsItem.count - 1 : 0
-            onActivated: header.chartsItem.count = index + 1
-            ToolTip.visible: hoverHandler.hovered
-            ToolTip.delay: 600
-            ToolTip.text: qsTr("Number of plots (%1)").arg(Theme.shortcutText("Ctrl+1") + "…" + Theme.shortcutText("Ctrl+3"))
-            HoverHandler { id: hoverHandler }
+        Loader {
+            active: !header.twoRows
+            visible: active
+            sourceComponent: viewControls
         }
 
         PanelButton {
+            id: newSessionButton
             implicitHeight: 36
             text: qsTr("New session")
             onClicked: header.newSessionRequested()
@@ -305,9 +347,16 @@ Rectangle {
         AbstractButton {
             id: searchButton
             implicitHeight: 36
+            // shrinks before the header needs a second row
+            Layout.fillWidth: true
+            Layout.minimumWidth: 150
             Layout.preferredWidth: 210
+            Layout.maximumWidth: 210
             hoverEnabled: true
             onClicked: header.paletteRequested()
+            ToolTip.visible: hovered && searchButton.width < 200
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Search or run a command")
 
             background: Rectangle {
                 radius: Theme.radius
@@ -336,7 +385,7 @@ Rectangle {
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Search or run…")
+                    text: searchButton.width < 200 ? qsTr("Search…") : qsTr("Search or run…")
                     color: Theme.textMuted
                     font.pixelSize: Theme.fontSize
                     elide: Text.ElideRight
@@ -350,6 +399,7 @@ Rectangle {
         }
 
         PanelButton {
+            id: menuButton
             visible: !applicationAppearance.showMenuBar
             implicitHeight: 36
             implicitWidth: 36
@@ -357,6 +407,16 @@ Rectangle {
             text: "☰"
             onClicked: header.menuRequested()
         }
+    }
+
+    Loader {
+        anchors.left: parent.left
+        anchors.top: firstRow.bottom
+        anchors.leftMargin: header.sideMargin
+        height: header.secondRowHeight - 6
+        active: header.twoRows
+        visible: active
+        sourceComponent: viewControls
     }
 
     //! " → Out 1–2" for the local generator's output channels (remote generators don't report them)
