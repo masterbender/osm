@@ -51,7 +51,7 @@ InspectorPage {
                 tooltip: qsTr("points per octave")
                 model: [1, 3, 6, 12, 24, 48]
                 currentIndex: model.indexOf(page.dataObject.pointsPerOctave)
-                onCurrentIndexChanged: page.dataObject.pointsPerOctave = model[currentIndex]
+                onActivated: page.dataObject.pointsPerOctave = model[currentIndex]
             }
         }
     }
@@ -96,14 +96,7 @@ InspectorPage {
                 step: 0.05
                 value: page.dataObject.threshold
                 tooltiptext: qsTr("coherence threshold")
-                onValueChanged: page.dataObject.threshold = value
-            }
-        }
-
-        Connections {
-            target: page.dataObject
-            function onThresholdChanged() {
-                threshold.value = page.dataObject.threshold;
+                onValueModified: page.dataObject.threshold = value
             }
         }
     }

@@ -48,7 +48,7 @@ InspectorPage {
                 currentIndex: page.dataObjectData.mode
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Standard")
-                onCurrentIndexChanged: page.dataObjectData.mode = currentIndex;
+                onActivated: page.dataObjectData.mode = currentIndex;
             }
         }
 
@@ -59,7 +59,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObjectData.loudness
-                onValueChanged: page.dataObjectData.loudness = value
+                onValueModified: page.dataObjectData.loudness = value
                 from: 20
                 to: 100
                 editable: true
@@ -88,7 +88,7 @@ InspectorPage {
                 enabled: !page.dataObjectData.limited
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Transfrom mode")
-                onCurrentIndexChanged: page.dataObjectData.transformMode = currentIndex;
+                onActivated: page.dataObjectData.transformMode = currentIndex;
             }
         }
 
@@ -98,7 +98,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [44100, 48000, 96000, 192000]
                 currentIndex: model.indexOf(page.dataObjectData.sampleRate)
-                onCurrentValueChanged: page.dataObjectData.sampleRate = currentValue;
+                onActivated: page.dataObjectData.sampleRate = currentValue;
                 enabled: !page.dataObjectData.limited
 
                 ToolTip.visible: hovered

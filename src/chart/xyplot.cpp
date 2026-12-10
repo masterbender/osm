@@ -43,6 +43,8 @@ XYPlot::XYPlot(Settings *settings, QQuickItem *parent) :
 
     connect(&m_x, &Axis::unitChanged, this, &Plot::xLabelChanged);
     connect(&m_y, &Axis::unitChanged, this, &Plot::yLabelChanged);
+    connect(&m_x, &Axis::limitsChanged, this, &XYPlot::xLimitsChanged);
+    connect(&m_y, &Axis::limitsChanged, this, &XYPlot::yLimitsChanged);
 
     connect(this, &QQuickItem::widthChanged, this, &XYPlot::sizeChanged);
     connect(this, &QQuickItem::heightChanged, this, &XYPlot::sizeChanged);

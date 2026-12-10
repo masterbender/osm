@@ -51,7 +51,7 @@ InspectorPage {
                 from: -30
                 to: 30
                 units: "dB"
-                onValueChanged: page.dataObjectData.gain = value
+                onValueModified: page.dataObjectData.gain = value
                 tooltiptext: qsTr("adjust gain")
             }
         }
@@ -65,7 +65,7 @@ InspectorPage {
                 from: -100
                 to: 100
                 units: "ms"
-                onValueChanged: page.dataObjectData.delay = value
+                onValueModified: page.dataObjectData.delay = value
                 tooltiptext: qsTr("adjust delay")
             }
         }
@@ -73,7 +73,7 @@ InspectorPage {
         CheckBox {
             text: qsTr("Flip (inverse magnitude)")
             checked: page.dataObjectData.inverse
-            onCheckedChanged: page.dataObjectData.inverse = checked
+            onToggled: page.dataObjectData.inverse = checked
             ToolTip.visible: hovered
             ToolTip.text: qsTr("inverse magnitude data")
         }
@@ -81,7 +81,7 @@ InspectorPage {
         CheckBox {
             text: qsTr("Invert polarity (+/–)")
             checked: page.dataObjectData.polarity
-            onCheckedChanged: page.dataObjectData.polarity = checked
+            onToggled: page.dataObjectData.polarity = checked
             ToolTip.visible: hovered
             ToolTip.text: qsTr("inverse polarity")
         }
@@ -89,7 +89,7 @@ InspectorPage {
         CheckBox {
             text: qsTr("Ignore coherence (100%)")
             checked: page.dataObjectData.ignoreCoherence
-            onCheckedChanged: page.dataObjectData.ignoreCoherence = checked
+            onToggled: page.dataObjectData.ignoreCoherence = checked
             ToolTip.visible: hovered
             ToolTip.text: qsTr("ignore coherence")
         }

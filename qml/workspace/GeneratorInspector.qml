@@ -48,7 +48,7 @@ InspectorPage {
                 currentIndex: remoteClient.generatorsList.indexOf(
                               remoteClient.controlledGenerator && remoteClient.controlledGenerator.data ? remoteClient.controlledGenerator.data.host : "Local"
                             )
-                onCurrentValueChanged: remoteClient.selectGenerator(currentValue)
+                onActivated: remoteClient.selectGenerator(currentValue)
 
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Controlled generator")
@@ -72,7 +72,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 currentIndex: page.currentGenerator.type
                 model: generatorModel.types
-                onCurrentIndexChanged: page.currentGenerator.type = currentIndex
+                onActivated: page.currentGenerator.type = currentIndex
 
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("signal type")
@@ -88,7 +88,7 @@ InspectorPage {
                 from: -140
                 to: 0
                 editable: true
-                onValueChanged: page.currentGenerator.gain = value
+                onValueModified: page.currentGenerator.gain = value
                 textFromValue: function(value, locale) {
                     return Number(value) + "dB"
                 }
@@ -113,7 +113,7 @@ InspectorPage {
                 from: 0
                 to: 192000
                 editable: true
-                onValueChanged: page.currentGenerator.frequency = value
+                onValueModified: page.currentGenerator.frequency = value
 
                 textFromValue: function(value, locale) {
                     return Number(value) + "Hz"
@@ -160,7 +160,7 @@ InspectorPage {
                 from: 0.5
                 to: 60
                 units: "sec"
-                onValueChanged: page.currentGenerator.duration = value
+                onValueModified: page.currentGenerator.duration = value
                 tooltiptext: qsTr("duration")
             }
         }
@@ -175,7 +175,7 @@ InspectorPage {
                 from: 20
                 to: sinSweepEnd.value-1
                 editable: true
-                onValueChanged: page.currentGenerator.startFrequency = value
+                onValueModified: page.currentGenerator.startFrequency = value
 
                 textFromValue: function(value, locale) {
                     return Number(value) + "Hz"
@@ -200,7 +200,7 @@ InspectorPage {
                 from: sinSweepStart.value+1
                 to: 20000
                 editable: true
-                onValueChanged: page.currentGenerator.endFrequency = value
+                onValueModified: page.currentGenerator.endFrequency = value
 
                 textFromValue: function(value, locale) {
                     return Number(value) + "Hz"
@@ -233,23 +233,24 @@ InspectorPage {
                 valueRole: "id"
                 enabled: selectTarget.currentIndex === 0
 
-                currentIndex: model.indexOf(generatorModel.deviceId)
-                onCurrentIndexChanged: function () {
-                    deviceSelect.updateChannelNames();
-                }
+                /// bumped when the device list is rebuilt, so the index is looked up again
+                property int devicesRevision: 0
+                currentIndex: { devicesRevision; return model.indexOf(generatorModel.deviceId); }
+                onActivated: generatorModel.deviceId = deviceModel.deviceId(index)
+                onCurrentIndexChanged: deviceSelect.updateChannelNames()
 
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("audio output device")
                 Connections {
                     target: deviceModel
                     function onModelReset() {
+                        deviceSelect.devicesRevision++;
                         deviceSelect.updateChannelNames();
                     }
                 }
 
                 function updateChannelNames() {
                     selectChannels.list = model.channelNames(currentIndex);
-                    generatorModel.deviceId = model.deviceId(currentIndex);
                 }
             }
         }
@@ -271,7 +272,7 @@ InspectorPage {
             checkable: true
             enabled: selectTarget.currentIndex === 0
             checked: generatorModel.evenPolarity
-            onCheckedChanged: page.currentGenerator.evenPolarity = checked
+            onToggled: page.currentGenerator.evenPolarity = checked
 
             ToolTip.visible: hovered
             ToolTip.text: qsTr("inverse polarity at even channels")

@@ -51,7 +51,7 @@ InspectorPage {
                 tooltip: qsTr("points per octave")
                 model: [1, 3, 6, 12, 24, 48]
                 currentIndex: model.indexOf(page.dataObject.pointsPerOctave)
-                onCurrentIndexChanged: page.dataObject.pointsPerOctave = model[currentIndex]
+                onActivated: page.dataObject.pointsPerOctave = model[currentIndex]
             }
         }
     }
@@ -75,7 +75,7 @@ InspectorPage {
                 step: 0.05
                 value: page.dataObject.coherenceThreshold
                 tooltiptext: qsTr("coherence threshold")
-                onValueChanged: page.dataObject.coherenceThreshold = value
+                onValueModified: page.dataObject.coherenceThreshold = value
             }
         }
     }
@@ -94,11 +94,13 @@ InspectorPage {
                 id: rotate
                 Layout.fillWidth: true
                 value: page.dataObject.rotate
-                onValueChanged: {
-                    if (Math.abs(value) > 180) {
-                        value -= Math.abs(value) / value * 360;
+                // keep the stored angle in -180…180; the binding shows the wrapped value
+                onValueModified: {
+                    var v = value;
+                    if (Math.abs(v) > 180) {
+                        v -= Math.abs(v) / v * 360;
                     }
-                    page.dataObject.rotate = value;
+                    page.dataObject.rotate = v;
                 }
                 from: -360
                 to: 360
@@ -109,22 +111,23 @@ InspectorPage {
                 ToolTip.text: qsTr("rotate")
 
                 textFromValue: function(value, locale) {
-                    if (positivePeriod.currentIndex && value < 0) {
+                    if (page.dataObject.positivePeriod && value < 0) {
                         value += 360;
                     }
-                    return Number(value) + "º"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
+                    return Number(value) + "º";
                 }
 
+                // the text only redraws on a value change: step there and back.
+                // increase()/decrease() keep the value binding and don't emit valueModified
                 Connections {
                     target: page.dataObject
                     function onPositivePeriodChanged() {
-                        let v = page.dataObject.rotate;
-                        rotate.value = v + 0.1;
-                        rotate.value = v;
+                        rotate.increase();
+                        rotate.decrease();
                     }
+                }
+                valueFromText: function(text, locale) {
+                    return parseInt(text)
                 }
             }
         }
@@ -133,7 +136,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObject.range
-                onValueChanged: page.dataObject.range = value
+                onValueModified: page.dataObject.range = value
                 from: 0
                 to: 360
                 editable: true

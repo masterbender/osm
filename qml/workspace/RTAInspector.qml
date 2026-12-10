@@ -52,19 +52,15 @@ InspectorPage {
             Segmented {
                 id: mode
                 // 0 - line, 1 - bars, 2 - lines (Chart::RTAPlot::Mode)
-                property bool checkModePPO: false
                 Layout.fillWidth: true
                 model: [qsTr("Line"), qsTr("Bars"), qsTr("Lines")]
                 currentIndex: page.dataObject.mode
-                onActivated: page.dataObject.mode = index
-                onCurrentIndexChanged: {
-                    page.dataObject.mode = currentIndex;
-                    if (checkModePPO) {
-                        if (currentIndex === 1 /*bars*/ && page.dataObject.pointsPerOctave === 0) {
-                            page.dataObject.pointsPerOctave = 12;
-                        } else if (currentIndex === 0 /*line*/) {
-                            page.dataObject.pointsPerOctave = 0;
-                        }
+                onActivated: {
+                    page.dataObject.mode = index;
+                    if (index === 1 /*bars*/ && page.dataObject.pointsPerOctave === 0) {
+                        page.dataObject.pointsPerOctave = 12;
+                    } else if (index === 0 /*line*/) {
+                        page.dataObject.pointsPerOctave = 0;
                     }
                 }
             }
@@ -80,7 +76,7 @@ InspectorPage {
                 currentIndex: {
                     model.indexOf(page.dataObject.pointsPerOctave ? page.dataObject.pointsPerOctave : "off")
                 }
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObject.pointsPerOctave = model[currentIndex] === "off" ? 0 : model[currentIndex];
                     if (model[currentIndex] === "off" && page.dataObject.mode === 1 /*bars*/) {
                         page.dataObject.mode = 0;
@@ -106,18 +102,9 @@ InspectorPage {
         xStep: 1
         yDecimals: 0
         yStep: 1
-
-        Connections {
-            target: page.dataObject
-            function onScaleChanged() { axes.refreshY(); }
-        }
     }
 
     PlotOutputSection {
         dataObject: page.dataObject
-    }
-
-    Component.onCompleted: {
-        mode.checkModePPO = true;
     }
 }

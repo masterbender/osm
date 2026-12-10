@@ -53,9 +53,12 @@ InspectorPage {
                 currentIndex: page.dataObjectData.type
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Filter type")
-                onCurrentIndexChanged: {
-                    page.dataObjectData.type = currentIndex;
-                    selectOrder.updateModel();
+                onActivated: {
+                    page.dataObjectData.type = index;
+                    var orders = page.dataObjectData.orders;
+                    if (orders.indexOf(page.dataObjectData.order) < 0) {
+                        page.dataObjectData.order = orders[0];
+                    }
                 }
             }
         }
@@ -67,16 +70,10 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObjectData.orders
                 currentIndex: model.indexOf(page.dataObjectData.order)
-                onCurrentValueChanged: page.dataObjectData.order = currentValue;
+                onActivated: page.dataObjectData.order = currentValue;
 
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("order")
-
-                function updateModel() {
-                    model = page.dataObjectData.orders;
-                }
-
-                Component.onCompleted: updateModel();
             }
         }
 
@@ -91,7 +88,7 @@ InspectorPage {
                 decimals: 1
                 step: 1
                 units: "Hz"
-                onValueChanged: page.dataObjectData.cornerFrequency = value
+                onValueModified: page.dataObjectData.cornerFrequency = value
                 tooltiptext: qsTr("frequency")
             }
         }
@@ -108,7 +105,7 @@ InspectorPage {
                 decimals: 1
                 step: 0.1
                 units: "dB"
-                onValueChanged: page.dataObjectData.gain = value
+                onValueModified: page.dataObjectData.gain = value
                 tooltiptext: qsTr("gain")
             }
         }
@@ -125,21 +122,8 @@ InspectorPage {
                 decimals: 2
                 step: 0.1
                 units: ""
-                onValueChanged: page.dataObjectData.q = value
+                onValueModified: page.dataObjectData.q = value
                 tooltiptext: qsTr("Q")
-            }
-        }
-
-        Connections {
-            target: page.dataObjectData
-            function onCornerFrequencyChanged() {
-                cornerFrequency.value = page.dataObjectData.cornerFrequency
-            }
-            function onGainChanged() {
-                gainSpinBox.value = page.dataObjectData.gain
-            }
-            function onQChanged() {
-                qSpinBox.value = page.dataObjectData.q
             }
         }
     }
@@ -159,7 +143,7 @@ InspectorPage {
                 enabled: !page.dataObjectData.limited
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Transfrom mode")
-                onCurrentIndexChanged: page.dataObjectData.mode = currentIndex;
+                onActivated: page.dataObjectData.mode = currentIndex;
             }
         }
 
@@ -169,7 +153,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [44100, 48000, 96000, 192000]
                 currentIndex: model.indexOf(page.dataObjectData.sampleRate)
-                onCurrentValueChanged: page.dataObjectData.sampleRate = currentValue;
+                onActivated: page.dataObjectData.sampleRate = currentValue;
                 enabled: !page.dataObjectData.limited
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Sample rate")
@@ -194,7 +178,7 @@ InspectorPage {
                 text: checked ? qsTr("On") : qsTr("Off")
                 checkable: true
                 checked: page.dataObjectData.active
-                onCheckedChanged: page.dataObjectData.active = checked
+                onToggled: page.dataObjectData.active = checked
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("active")
             }
@@ -210,7 +194,7 @@ InspectorPage {
                 from: -100
                 to: 100
                 units: "ms"
-                onValueChanged: page.dataObjectData.delay = value
+                onValueModified: page.dataObjectData.delay = value
                 tooltiptext: qsTr("adjust delay")
             }
         }
@@ -221,7 +205,7 @@ InspectorPage {
             text: checked ? qsTr("Polarity inverted") : qsTr("Polarity normal")
             checkable: true
             checked: page.dataObjectData.polarity
-            onCheckedChanged: page.dataObjectData.polarity = checked
+            onToggled: page.dataObjectData.polarity = checked
             ToolTip.visible: hovered
             ToolTip.text: qsTr("inverse polarity")
         }

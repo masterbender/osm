@@ -22,7 +22,8 @@ import "qrc:/elements"
 
 /**
  * Axis ranges of a plot (dataObject = chart plot): x from/to and optionally y from/to.
- * Keeps the spin boxes in sync when the plot is zoomed or panned with the mouse.
+ * The boxes follow the plot when it is zoomed or panned, or when a mode change
+ * moves the limits or units.
  */
 InspectorSection {
     id: axes
@@ -48,7 +49,7 @@ InspectorSection {
             step: axes.xStep
             units: axes.dataObject.xLabel !== undefined ? axes.dataObject.xLabel : ""
             tooltiptext: qsTr("x from")
-            onValueChanged: axes.dataObject.xmin = value
+            onValueModified: axes.dataObject.xmin = value
         }
     }
     FieldRow {
@@ -63,7 +64,7 @@ InspectorSection {
             step: axes.xStep
             units: axes.dataObject.xLabel !== undefined ? axes.dataObject.xLabel : ""
             tooltiptext: qsTr("x to")
-            onValueChanged: axes.dataObject.xmax = value
+            onValueModified: axes.dataObject.xmax = value
         }
     }
     FieldRow {
@@ -80,7 +81,7 @@ InspectorSection {
             scale: axes.yScale
             units: axes.showY && axes.dataObject.yLabel !== undefined ? axes.dataObject.yLabel : ""
             tooltiptext: qsTr("y from")
-            onValueChanged: if (axes.showY) axes.dataObject.ymin = value
+            onValueModified: if (axes.showY) axes.dataObject.ymin = value
         }
     }
     FieldRow {
@@ -97,34 +98,7 @@ InspectorSection {
             scale: axes.yScale
             units: axes.showY && axes.dataObject.yLabel !== undefined ? axes.dataObject.yLabel : ""
             tooltiptext: qsTr("y to")
-            onValueChanged: if (axes.showY) axes.dataObject.ymax = value
+            onValueModified: if (axes.showY) axes.dataObject.ymax = value
         }
-    }
-
-    Connections {
-        target: axes.dataObject
-        ignoreUnknownSignals: true
-        function onXminChanged() { xminBox.value = axes.dataObject.xmin; }
-        function onXmaxChanged() { xmaxBox.value = axes.dataObject.xmax; }
-        function onYminChanged() { axes.syncY(); yminBox.value = axes.dataObject.ymin; }
-        function onYmaxChanged() { axes.syncY(); ymaxBox.value = axes.dataObject.ymax; }
-    }
-
-    /// limits can change with the plot mode (e.g. dB / linear)
-    function syncY() {
-        if (!showY) {
-            return;
-        }
-        yminBox.min = dataObject.yLowLimit;
-        yminBox.max = dataObject.yHighLimit;
-        ymaxBox.min = dataObject.yLowLimit;
-        ymaxBox.max = dataObject.yHighLimit;
-    }
-
-    /// call after a mode change that changes y units, to refresh the unit text
-    function refreshY() {
-        syncY();
-        yminBox.value += 0.1; yminBox.value -= 0.1;
-        ymaxBox.value += 0.1; ymaxBox.value -= 0.1;
     }
 }

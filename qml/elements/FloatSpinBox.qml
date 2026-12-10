@@ -42,16 +42,18 @@ Item {
     height: spinbox.height
     implicitHeight: spinbox.implicitHeight
 
-    onValueChanged: {
-        spinbox.updateValue();
-    }
+    /*
+    Emitted when the user changes the value (steppers, wheel, keys, typed text).
+    `value` itself is never assigned from inside, so a `value: data.x` binding
+    keeps following data changed elsewhere (palette, remote, other panels).
+    Write the data in onValueModified, not in onValueChanged.
+    */
+    signal valueModified(real value)
 
-    onUnitsChanged: {
-        //force update
-        var v = value;
-        value ++;
-        value = v;
-    }
+    onValueChanged: spinbox.updateValue()
+    onScaleChanged: spinbox.updateValue()
+    onDecimalsChanged: spinbox.updateValue()
+    onUnitsChanged: spinbox.refreshText()
 
     SelectableSpinBox {
         id: spinbox
@@ -76,17 +78,33 @@ Item {
         }
 
         function updateValue() {
+            if (!completed) {
+                return;
+            }
             var newValue = Math.round(floatspinbox.value * floatspinbox.scale * Math.pow(10, floatspinbox.decimals));
             if (spinbox.value != newValue) {
                 spinbox.value = newValue;
             }
         }
 
-        onValueChanged: function() {
-            if (completed) {
-                floatspinbox.value = value / (floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
+        // displayText only follows value changes; step away and back to redraw the units
+        function refreshText() {
+            if (!completed) {
+                return;
             }
+            var v = spinbox.value;
+            spinbox.value = (v + 1 <= Math.max(spinbox.from, spinbox.to)) ? v + 1 : v - 1;
+            spinbox.value = v;
         }
+
+        onValueModified: {
+            floatspinbox.valueModified(value / (floatspinbox.scale * Math.pow(10, floatspinbox.decimals)));
+            // show what the data accepted (it may clamp or ignore the edit)
+            updateValue();
+        }
+        // a new range can clamp the shown value: take it from the outer value again
+        onFromChanged: updateValue()
+        onToChanged: updateValue()
         from:       Math.round(floatspinbox.min * floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
         to:         Math.round(floatspinbox.max * floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
         stepSize:   Math.round(floatspinbox.step * Math.pow(10, floatspinbox.decimals))

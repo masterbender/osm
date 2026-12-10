@@ -43,7 +43,7 @@ InspectorPage {
                 checkable: true
                 text: qsTr("Server")
                 checked: remoteServer.active
-                onCheckedChanged: {
+                onToggled: {
                     remoteServer.active = checked;
                 }
             }
@@ -53,7 +53,7 @@ InspectorPage {
                 checkable: true
                 text: qsTr("Generator")
                 checked: remoteServer.generatorEnable
-                onCheckedChanged: {
+                onToggled: {
                     remoteServer.generatorEnable = checked;
                 }
                 ToolTip.visible: hovered
@@ -85,7 +85,7 @@ InspectorPage {
                 checkable: true
                 text: qsTr("Client")
                 checked: remoteClient.active
-                onCheckedChanged: {
+                onToggled: {
                     remoteClient.active = checked;
                 }
             }

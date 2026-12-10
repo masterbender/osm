@@ -40,10 +40,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: ["dB", qsTr("Linear"), qsTr("Impedance")]
                 currentIndex: page.dataObject.mode
-                onActivated: {
-                    page.dataObject.mode = index;
-                    axes.refreshY();
-                }
+                onActivated: page.dataObject.mode = index
             }
         }
         FieldRow {
@@ -57,7 +54,7 @@ InspectorPage {
                 value: page.dataObject.sensor
                 units: "Ohm"
                 tooltiptext: qsTr("sensor resistance")
-                onValueChanged: page.dataObject.sensor = value
+                onValueModified: page.dataObject.sensor = value
             }
         }
         FieldRow {
@@ -68,7 +65,7 @@ InspectorPage {
                 tooltip: qsTr("points per octave")
                 model: [1, 3, 6, 12, 24, 48]
                 currentIndex: model.indexOf(page.dataObject.pointsPerOctave)
-                onCurrentIndexChanged: page.dataObject.pointsPerOctave = model[currentIndex]
+                onActivated: page.dataObject.pointsPerOctave = model[currentIndex]
             }
         }
         CheckBox {
@@ -97,7 +94,7 @@ InspectorPage {
                 step: 0.05
                 value: page.dataObject.coherenceThreshold
                 tooltiptext: qsTr("coherence threshold")
-                onValueChanged: page.dataObject.coherenceThreshold = value
+                onValueModified: page.dataObject.coherenceThreshold = value
             }
         }
     }

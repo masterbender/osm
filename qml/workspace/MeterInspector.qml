@@ -61,7 +61,7 @@ InspectorPage {
                 }
                 textRole: "title"
                 valueRole: "source"
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObject.meter.source = model.get(currentIndex);
                 }
             }
@@ -77,7 +77,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObject.meter.availableTypes
                 currentIndex: model.indexOf(page.dataObject.meter.type)
-                onCurrentValueChanged: page.dataObject.meter.type = currentValue
+                onActivated: page.dataObject.meter.type = currentValue
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("type")
             }
@@ -105,7 +105,7 @@ InspectorPage {
                 enabled: page.hasCurve
                 model: page.dataObject.meter.availableCurves
                 currentIndex: model.indexOf(page.dataObject.meter.curve)
-                onCurrentValueChanged: page.dataObject.meter.curve = currentValue
+                onActivated: page.dataObject.meter.curve = currentValue
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("weighting")
             }
@@ -117,7 +117,7 @@ InspectorPage {
                 enabled: page.hasCurve
                 model: page.dataObject.meter.availableTimes
                 currentIndex: model.indexOf(page.dataObject.meter.time)
-                onCurrentValueChanged: if (currentValue) { page.dataObject.meter.time = currentValue; }
+                onActivated: if (currentValue) { page.dataObject.meter.time = currentValue; }
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("integration time")
             }
@@ -134,14 +134,7 @@ InspectorPage {
                 units: "dB"
                 value: page.dataObject.meter.threshold
                 tooltiptext: qsTr("warning threshold")
-                onValueChanged: page.dataObject.meter.threshold = value
-
-                Connections {
-                    target: page.dataObject.meter
-                    function onThresholdChanged() {
-                        threshold.value = page.dataObject.meter.threshold;
-                    }
-                }
+                onValueModified: page.dataObject.meter.threshold = value
             }
         }
     }
@@ -176,7 +169,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [1, 2, 3]
                 currentIndex: page.dataObject.grid.model.rows - 1
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObject.grid.model.rows = currentIndex + 1;
                 }
                 ToolTip.visible: hovered
@@ -189,7 +182,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                 currentIndex: page.dataObject.grid.model.columns - 1
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObject.grid.model.columns = currentIndex + 1;
                 }
                 ToolTip.visible: hovered

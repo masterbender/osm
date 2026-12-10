@@ -116,11 +116,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.temp
-                onValueChanged: {
-                    if (value != page.temp) {
-                        page.temp = value;
-                    }
-                }
+                onValueModified: page.temp = value
                 from: -30
                 to: 50
                 editable: true

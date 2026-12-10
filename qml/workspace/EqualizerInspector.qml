@@ -45,7 +45,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObjectData.size
-                onValueChanged: page.dataObjectData.size = value
+                onValueModified: page.dataObjectData.size = value
                 from: 1
                 to: 32
                 editable: true
@@ -74,7 +74,7 @@ InspectorPage {
                 displayText: (page.dataObjectData.mode === Measurement.LFT ? "LTW" : (modeSelect.width > 120 ? "Power:" : "") + currentText)
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Transfrom mode")
-                onCurrentIndexChanged: page.dataObjectData.mode = currentIndex;
+                onActivated: page.dataObjectData.mode = currentIndex;
             }
         }
 
@@ -84,7 +84,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [44100, 48000, 96000, 192000]
                 currentIndex: model.indexOf(page.dataObjectData.sampleRate)
-                onCurrentValueChanged: page.dataObjectData.sampleRate = currentValue;
+                onActivated: page.dataObjectData.sampleRate = currentValue;
 
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Sample rate")

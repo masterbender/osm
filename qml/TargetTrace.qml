@@ -33,13 +33,8 @@ Item {
             Layout.alignment: Qt.AlignVCenter
 
             checkedColor: (targetTraceModel ? targetTraceModel.color : "")
-
-            onCheckStateChanged: {
-                targetTraceModel.active = checked
-            }
-            Component.onCompleted: {
-                checked = targetTraceModel.active
-            }
+            checked: targetTraceModel.active
+            onToggled: targetTraceModel.active = checked
         }
 
         ColumnLayout {

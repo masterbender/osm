@@ -69,11 +69,8 @@ InspectorPage {
                 title: qsTr("ppo")
                 tooltip: qsTr("points per octave")
                 model: [1, 3, 6, 12, 24, 48]
-                Component.onCompleted: {
-                    currentIndex = model.indexOf(page.dataObject.pointsPerOctave);
-                }
                 currentIndex: model.indexOf(page.dataObject.pointsPerOctave);
-                onCurrentIndexChanged: page.dataObject.pointsPerOctave = model[currentIndex];
+                onActivated: page.dataObject.pointsPerOctave = model[currentIndex];
             }
         }
     }
@@ -92,7 +89,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObject.min
-                onValueChanged: page.dataObject.min = value
+                onValueModified: page.dataObject.min = value
                 from: -140
                 to: page.dataObject.mid - 1
                 editable: true
@@ -117,7 +114,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObject.mid
-                onValueChanged: page.dataObject.mid = value
+                onValueModified: page.dataObject.mid = value
                 from: page.dataObject.min
                 to: page.dataObject.max
                 editable: true
@@ -142,7 +139,7 @@ InspectorPage {
             SelectableSpinBox {
                 Layout.fillWidth: true
                 value: page.dataObject.max
-                onValueChanged: page.dataObject.max = value
+                onValueModified: page.dataObject.max = value
                 from: page.dataObject.mid + 1
                 to: 20
                 editable: true

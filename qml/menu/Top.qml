@@ -207,7 +207,7 @@ MenuBar {
             shortcut: "Ctrl+T"
             checkable: true
             checked: targetTraceModel.show
-            onCheckedChanged: targetTraceModel.show = checked
+            onToggled: targetTraceModel.show = checked
         }
         MenuItem {
             text: qsTr("Quit")

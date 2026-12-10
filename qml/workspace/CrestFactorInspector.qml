@@ -41,7 +41,7 @@ InspectorPage {
                 tooltip: qsTr("points per octave")
                 model: [1, 3, 6, 12, 24, 48]
                 currentIndex: model.indexOf(page.dataObject.pointsPerOctave)
-                onCurrentIndexChanged: page.dataObject.pointsPerOctave = model[currentIndex]
+                onActivated: page.dataObject.pointsPerOctave = model[currentIndex]
             }
         }
     }

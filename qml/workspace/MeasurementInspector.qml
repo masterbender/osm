@@ -123,23 +123,21 @@ Flickable {
                     id: deviceSelect
                     Layout.fillWidth: true
                     enabled: inspector.isLocal
+                    /// bumped when the device list is rebuilt, so the index is looked up again
+                    property int devicesRevision: 0
                     model: DeviceModel {
                         id: deviceModel
                         scope: DeviceModel.InputOnly
                     }
                     textRole: "name"
                     valueRole: "id"
-                    currentIndex: { model.indexOf(dataObjectData.deviceId) }
-                    onCurrentIndexChanged: {
-                        if (currentIndex >= 0) {
-                            dataObjectData.deviceId = deviceModel.deviceId(currentIndex);
-                        }
-                        inspector.updateChannels();
-                    }
+                    currentIndex: { devicesRevision; return model.indexOf(dataObjectData.deviceId); }
+                    onActivated: dataObjectData.deviceId = deviceModel.deviceId(index)
+                    onCurrentIndexChanged: inspector.updateChannels()
                     Connections {
                         target: deviceModel
                         function onModelReset() {
-                            deviceSelect.currentIndex = deviceModel.indexOf(dataObjectData.deviceId);
+                            deviceSelect.devicesRevision++;
                             inspector.updateChannels();
                         }
                     }
@@ -179,7 +177,7 @@ Flickable {
                     Layout.fillWidth: true
                     model: dataObjectData.inputFilters
                     currentIndex: dataObjectData.inputFilter
-                    onCurrentIndexChanged: dataObjectData.inputFilter = currentIndex
+                    onActivated: dataObjectData.inputFilter = currentIndex
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
                     ToolTip.text: qsTr("filter applied to the measurement input")
@@ -194,6 +192,10 @@ Flickable {
                     enabled: inspector.isLocal
                     text: qsTr("apply")
                     checked: inspector.isLocal ? dataObjectData.calibration : false
+                    /// show the stored state again (e.g. after the file dialog was cancelled)
+                    function restore() {
+                        checked = Qt.binding(function() { return inspector.isLocal ? dataObjectData.calibration : false; });
+                    }
                     onToggled: {
                         if (checked && !dataObjectData.calibrationLoaded) {
                             calibrationDialog.open();
@@ -215,9 +217,9 @@ Flickable {
                     folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
                     onAccepted: {
                         dataObjectData.calibration = dataObjectData.loadCalibrationFile(calibrationDialog.fileUrl);
-                        calibrateOn.checked = dataObjectData.calibration;
+                        calibrateOn.restore();
                     }
-                    onRejected: calibrateOn.checked = inspector.isLocal ? dataObjectData.calibration : false
+                    onRejected: calibrateOn.restore()
                 }
             }
         }
@@ -267,7 +269,7 @@ Flickable {
                     from: 1
                     to: 100
                     editable: true
-                    onValueChanged: dataObjectData.average = value
+                    onValueModified: dataObjectData.average = value
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
                     ToolTip.text: qsTr("number of averages")
@@ -277,7 +279,7 @@ Flickable {
                     visible: dataObjectData.averageType === Measurement.LPF
                     model: ["0.25Hz", "0.5Hz", "1Hz"]
                     currentIndex: dataObjectData.filtersFrequency
-                    onCurrentIndexChanged: dataObjectData.filtersFrequency = currentIndex
+                    onActivated: dataObjectData.filtersFrequency = currentIndex
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
                     ToolTip.text: qsTr("low pass filter frequency")
@@ -291,7 +293,7 @@ Flickable {
                     Layout.fillWidth: true
                     model: dataObjectData.windows
                     currentIndex: dataObjectData.window
-                    onCurrentIndexChanged: dataObjectData.window = currentIndex
+                    onActivated: dataObjectData.window = currentIndex
                 }
             }
 
@@ -320,7 +322,7 @@ Flickable {
                     to: 96000
                     editable: true
                     value: dataObjectData.delay
-                    onValueChanged: dataObjectData.delay = value
+                    onValueModified: dataObjectData.delay = value
                     font.family: Theme.monoFamily
                     textFromValue: function(value, locale) {
                         return Number(value * inspector.msPerSample).toLocaleString(locale, 'f', 2) + " ms";
@@ -396,14 +398,13 @@ Flickable {
                     decimals: 1
                     units: "dB"
                     indicators: false
-                    onValueChanged: dataObjectData.gain = value
+                    onValueModified: dataObjectData.gain = value
                     tooltiptext: qsTr("gain")
                 }
                 PanelButton {
                     text: qsTr("94 dB")
                     onClicked: {
                         dataObjectData.applyAutoGain(94 - 140);
-                        gainSpinBox.value = dataObjectData.gain;
                     }
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
@@ -422,7 +423,7 @@ Flickable {
                     decimals: 1
                     units: "dB"
                     indicators: false
-                    onValueChanged: dataObjectData.offset = value
+                    onValueModified: dataObjectData.offset = value
                     tooltiptext: qsTr("reference offset")
                 }
             }
@@ -495,7 +496,7 @@ Flickable {
     }
 
     function applyEstimatedDelay() {
-        delaySpin.value = dataObjectData.estimated;
+        dataObjectData.delay = dataObjectData.estimated;
     }
 
     function store() {

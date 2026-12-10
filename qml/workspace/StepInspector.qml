@@ -42,7 +42,7 @@ InspectorPage {
                 value: page.dataObject.zero
                 units: "ms"
                 tooltiptext: qsTr("integration zero point")
-                onValueChanged: page.dataObject.zero = value
+                onValueModified: page.dataObject.zero = value
             }
         }
     }

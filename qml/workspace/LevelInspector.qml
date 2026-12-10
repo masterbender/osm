@@ -39,7 +39,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObject.availableTypes
                 currentIndex: model.indexOf(page.dataObject.type)
-                onCurrentValueChanged: page.dataObject.type = currentValue
+                onActivated: page.dataObject.type = currentValue
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("type")
             }
@@ -61,7 +61,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObject.availableCurves
                 currentIndex: model.indexOf(page.dataObject.curve)
-                onCurrentValueChanged: page.dataObject.curve = currentValue
+                onActivated: page.dataObject.curve = currentValue
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("weighting")
             }
@@ -72,7 +72,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObject.availableTimes
                 currentIndex: model.indexOf(page.dataObject ? page.dataObject.time : "")
-                onCurrentValueChanged: if (page.dataObject && currentValue) { page.dataObject.time = currentValue; }
+                onActivated: if (page.dataObject && currentValue) { page.dataObject.time = currentValue; }
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("time")
             }

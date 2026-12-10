@@ -70,7 +70,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Measurement inspector: input (device, channels, input filter, calibration), analysis (resolution, averaging, window, reset), delay (value, apply estimate, estimate/Δ, polarity), level (gain, 94 dB, reference offset), store snapshot
 - ✅ All panels open in the inspector (phase 3)
 - ⬜ "Track delay" (continuous delay following). Needs new logic in `Measurement`. 🔧
-- ⬜ Keep spin boxes in sync when a value is changed from outside (palette, remote)
+- ✅ Inspector fields follow values changed from outside (palette, remote, mouse zoom, other panels). Controls bind to the data and write it only on a user action (`onValueModified`, `onActivated`, `onToggled`). `FloatSpinBox` gained a `valueModified` signal and no longer assigns its own `value`, so the binding survives edits. Plot axis limits now notify QML (`xLimitsChanged`/`yLimitsChanged`), so the y range follows mode changes (dB/linear, phons) without refresh hacks. Union source rows, target curve points and the device lists re-read their values when the data or device list changes.
 
 ### Status bar
 - ✅ Input device and sample rate of the selected (or first) measurement; device errors in red
@@ -193,6 +193,7 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 
 ## Decisions
 
+- Inspector controls bind to the data (`value: data.x`) and write it only from user-action signals: `onValueModified` (spin boxes), `onActivated` (dropdowns, segmented), `onToggled` (checkboxes, buttons). Never write data in `onValueChanged`/`onCurrentIndexChanged`/`onCheckedChanged`, and never assign a control's bound property in JS: both break the sync with outside changes. Use the control's own methods (`increase()`, `incrementCurrentIndex()`), `Qt.binding`, or a revision counter in the binding instead.
 - **⌘K / Ctrl+K** opens the command palette (as in the design); the Calculator moved to **⌘⇧K**.
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.

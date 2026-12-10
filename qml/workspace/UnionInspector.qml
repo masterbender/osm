@@ -28,6 +28,13 @@ import "qrc:/elements"
 /// Inspector for a math (union) source (replaces source/UnionProperties.qml).
 InspectorPage {
     id: page
+    /// bumped when the union's sources change; the source rows read them through functions
+    property int revision: 0
+
+    Connections {
+        target: page.dataObjectData
+        function onModelChanged() { page.revision++; }
+    }
     property var dataObjectData: dataObject.data
 
     SourceTitle {
@@ -46,7 +53,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: ["Summation", "Subtract", "Average", "Min", "Max", "Diff", "Apply"]
                 currentIndex: page.dataObjectData.operation
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObjectData.operation = currentIndex;
                     if (page.dataObjectData.operation === UnionSource.Apply) {
                         page.dataObjectData.type = UnionSource.Vector;
@@ -81,7 +88,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: [2, 3, 4, 5, 6, 7, 8, 9, 10]
                 currentIndex: page.dataObjectData.count - 2
-                onCurrentIndexChanged: page.dataObjectData.count = currentIndex + 2;
+                onActivated: page.dataObjectData.count = currentIndex + 2;
                 displayText: currentIndex + 2
 
                 ToolTip.visible: hovered
@@ -102,6 +109,8 @@ InspectorPage {
             model: countSelect.currentValue
 
             FieldRow {
+                id: sourceRow
+                readonly property int slot: index
                 label: qsTr("Source %1").arg(index + 1)
 
                 DropDown {
@@ -113,17 +122,14 @@ InspectorPage {
                         noneTitle: "None"
                         list: sourceList
                     }
-                    currentIndex: { model.indexOf(page.dataObjectData.getSourceId(index)) }
-                    property int prevIndex: currentIndex
+                    currentIndex: { page.revision; return model.indexOf(page.dataObjectData.getSourceId(sourceRow.slot)); }
                     textRole: "title"
                     valueRole: "source"
                     Layout.fillWidth: true
-                    onCurrentIndexChanged: {
-                        if (!page.dataObjectData.setSource(index, model.getShared(currentIndex))) {
-                            currentIndex = prevIndex;
-                            return;
-                        }
-                        prevIndex = currentIndex;
+                    onActivated: {
+                        page.dataObjectData.setSource(sourceRow.slot, model.getShared(index));
+                        // a refused source (it would make a loop) goes back to the stored one
+                        page.revision++;
                     }
                 }
             }

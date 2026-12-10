@@ -55,7 +55,7 @@ InspectorPage {
                 }
                 textRole: "title"
                 valueRole: "source"
-                onCurrentIndexChanged: {
+                onActivated: {
                     page.dataObjectData.source = model.getShared(currentIndex);
                 }
             }
@@ -89,19 +89,8 @@ InspectorPage {
                 to: 10000
                 units: "ms"
                 value: page.dataObjectData.wide
-                property bool completed: false
-                onValueChanged: {if (completed) { page.dataObjectData.wide = value; } }
+                onValueModified: page.dataObjectData.wide = value
                 tooltiptext: qsTr("Wide of Tukey window, ms")
-                Connections {
-                    target: page.dataObjectData
-                    function onWideChanged() {
-                        wideSpinBox.value = page.dataObjectData.wide;
-                    }
-                }
-                Component.onCompleted: {
-                    completed = true;
-                    wideSpinBox.value = page.dataObjectData.wide;
-                }
             }
         }
 
@@ -114,7 +103,7 @@ InspectorPage {
                 to: 2000
                 units: "ms"
                 value: page.dataObjectData.offset
-                onValueChanged: page.dataObjectData.offset = value
+                onValueModified: page.dataObjectData.offset = value
                 tooltiptext: qsTr("offset zero point, ms")
             }
         }
@@ -126,7 +115,7 @@ InspectorPage {
                 Layout.fillWidth: true
                 model: page.dataObjectData.windows
                 currentIndex: page.dataObjectData.window
-                onCurrentIndexChanged: page.dataObjectData.window = currentIndex
+                onActivated: page.dataObjectData.window = currentIndex
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("window function")
             }
@@ -147,7 +136,7 @@ InspectorPage {
                 decimals: 1
                 step: 1
                 units: "Hz"
-                onValueChanged: page.dataObjectData.minFrequency = value
+                onValueModified: page.dataObjectData.minFrequency = value
                 tooltiptext: qsTr("min frequency")
             }
         }
@@ -162,7 +151,7 @@ InspectorPage {
                 decimals: 1
                 step: 1
                 units: "Hz"
-                onValueChanged: page.dataObjectData.maxFrequency = value
+                onValueModified: page.dataObjectData.maxFrequency = value
                 tooltiptext: qsTr("max frequency")
             }
         }
@@ -201,7 +190,7 @@ InspectorPage {
                 }
 
                 currentIndex: page.dataObjectData.mode
-                onCurrentIndexChanged: page.dataObjectData.mode = currentIndex;
+                onActivated: page.dataObjectData.mode = currentIndex;
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Transfrom mode")
             }

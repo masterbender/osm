@@ -24,6 +24,13 @@ import "qrc:/elements"
 /// Inspector for the target curve (replaces TargetTraceProperties.qml).
 InspectorPage {
     id: page
+    /// bumped on every curve change; the point rows read the curve through functions
+    property int revision: 0
+
+    Connections {
+        target: targetTraceModel
+        function onChanged() { page.revision++; }
+    }
 
     PanelTitle {
         title: qsTr("Target curve")
@@ -43,7 +50,7 @@ InspectorPage {
                 currentIndex: targetTraceModel.preset
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Preset")
-                onCurrentIndexChanged: targetTraceModel.preset = currentIndex;
+                onActivated: targetTraceModel.preset = index
             }
         }
 
@@ -57,7 +64,7 @@ InspectorPage {
                 step: 0.1
                 units: "dB"
                 indicators: false
-                onValueChanged: targetTraceModel.width = value
+                onValueModified: targetTraceModel.width = value
                 tooltiptext: qsTr("width")
             }
         }
@@ -72,7 +79,7 @@ InspectorPage {
                 step: 0.1
                 units: "dB"
                 indicators: false
-                onValueChanged: targetTraceModel.offset = value
+                onValueModified: targetTraceModel.offset = value
                 tooltiptext: qsTr("SPL offset")
             }
         }
@@ -103,7 +110,7 @@ InspectorPage {
         }
 
         Repeater {
-            model: targetTraceModel.size() < 8 ? targetTraceModel.size() : 7
+            model: { page.revision; return Math.min(targetTraceModel.size(), 7); }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -120,44 +127,30 @@ InspectorPage {
                     id: frequency
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    value: targetTraceModel.frequency( index )
+                    value: { page.revision; return targetTraceModel.frequency(index); }
                     from: 20
                     to: 40000
                     step: 1
                     units: "Hz"
                     indicators: false
                     decimals: 0
-                    onValueChanged: targetTraceModel.setFrequency(index, value)
+                    onValueModified: targetTraceModel.setFrequency(index, value)
                     tooltiptext: qsTr("frequency " + (index + 1))
-
-                    Connections {
-                        target: targetTraceModel
-                        function onChanged() {
-                            frequency.value = targetTraceModel.frequency( index );
-                        }
-                    }
                 }
 
                 FloatSpinBox {
                     id: gain
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    value: targetTraceModel.gain( index )
+                    value: { page.revision; return targetTraceModel.gain(index); }
                     from: -20
                     to: 20
                     step: 0.1
                     decimals: 1
                     units: "dB"
                     indicators: false
-                    onValueChanged: targetTraceModel.setGain( index , value)
+                    onValueModified: targetTraceModel.setGain( index , value)
                     tooltiptext: qsTr("gain " + (index + 1))
-
-                    Connections {
-                        target: targetTraceModel
-                        function onChanged() {
-                            gain.value = targetTraceModel.gain( index );
-                        }
-                    }
                 }
             }
         }
