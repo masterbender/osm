@@ -19,7 +19,7 @@
 #include <complex>
 Deconvolution::Deconvolution(unsigned int size) :
     m_size(size), m_maxIndex(0),
-    m_norm(1),
+    m_norm(1), m_peakRatio(0),
     m_fft(size),
     m_ifft(size)
 {
@@ -61,13 +61,19 @@ void Deconvolution::transform(const FourierTransform *forward)
     m_ifft.transformSingleChannel();
 
     float max = 0;
+    double sumSquares = 0;
     for (unsigned int i = 0; i < m_size; i++) {
         m_data[i] = m_ifft.af(i).real * m_norm;
+        if (std::isfinite(m_data[i])) {
+            sumSquares += static_cast<double>(m_data[i]) * m_data[i];
+        }
         if (std::abs(m_data[i]) > max) {
             max = std::abs(m_data[i]);
             m_maxIndex = i;
         }
     }
+    const double rms = m_size ? std::sqrt(sumSquares / m_size) : 0;
+    m_peakRatio = rms > 0 ? static_cast<float>(max / rms) : 0.f;
 }
 float Deconvolution::get(const unsigned int i) const
 {
@@ -103,4 +109,9 @@ unsigned int Deconvolution::maxIndex() const
 unsigned int Deconvolution::size() const
 {
     return m_size;
+}
+
+float Deconvolution::peakRatio() const
+{
+    return m_peakRatio;
 }

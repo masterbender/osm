@@ -339,6 +339,17 @@ Flickable {
                     ToolTip.delay: 600
                     ToolTip.text: qsTr("set delay to the estimated value (%1)").arg(Theme.shortcutText("Ctrl+9"))
                 }
+
+                PanelButton {
+                    visible: inspector.isLocal
+                    text: qsTr("Track")
+                    checkable: true
+                    checked: dataObjectData.trackDelay
+                    onToggled: dataObjectData.trackDelay = checked
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 600
+                    ToolTip.text: qsTr("follow the estimate while it is clear and stable")
+                }
             }
 
             RowLayout {

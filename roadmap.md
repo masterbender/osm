@@ -70,7 +70,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Right-hand inspector column; it stays visible on windows ≥ 1280 px wide and otherwise appears when something is selected
 - ✅ Measurement inspector: input (device, channels, input filter, calibration), analysis (resolution, averaging, window, reset), delay (value, apply estimate, estimate/Δ, polarity), level (gain, 94 dB, reference offset), store snapshot
 - ✅ All panels open in the inspector (phase 3)
-- ⬜ "Track delay" (continuous delay following). Needs new logic in `Measurement`. 🔧
+- ✅ "Track delay" toggle next to "Apply estimate" (local measurements, saved with the measurement). `Measurement` applies the delay-finder estimate only when the correlation peak stands at least 20 dB above its RMS (`Deconvolution::peakRatio()`), two estimates in a row agree within ±1 sample and the change is 2 samples or more; after a change it skips two estimates (≈ 4 s), which still hold audio from before the shift. Without a clear signal the delay stays where it is.
 - ✅ Inspector fields follow values changed from outside (palette, remote, mouse zoom, other panels). Controls bind to the data and write it only on a user action (`onValueModified`, `onActivated`, `onToggled`). `FloatSpinBox` gained a `valueModified` signal and no longer assigns its own `value`, so the binding survives edits. Plot axis limits now notify QML (`xLimitsChanged`/`yLimitsChanged`), so the y range follows mode changes (dB/linear, phons) without refresh hacks. Union source rows, target curve points and the device lists re-read their values when the data or device list changes.
 
 ### Status bar

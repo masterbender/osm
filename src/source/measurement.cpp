@@ -144,6 +144,7 @@ QJsonObject Measurement::toJSON() const noexcept
     data["deviceName"]      = deviceName();
     data["mode"]            = mode();
     data["inputFilters"]    = static_cast<int>(inputFilter());
+    data["trackDelay"]      = trackDelay();
 
     QJsonObject calibration;
     calibration["enabled"] = m_enableCalibration;
@@ -185,6 +186,7 @@ void Measurement::fromJSON(QJsonObject data, const SourceList *list) noexcept
     selectDevice(        data["deviceName"       ].toString(deviceName()));
     convertLegacyLoop();
     setInputFilter(      data["inputFilters"     ].toInt(inputFilter()));
+    setTrackDelay(       data["trackDelay"       ].toBool(false));
 
     QJsonObject calibration = data["calibration"].toObject();
     if (!calibration.isEmpty()) {
@@ -574,11 +576,16 @@ void Measurement::transform()
     }
     m_dataFT.transform();
     m_deconvolution.transform(&m_dataFT);
+    bool finderUpdated = false;
     if ((++m_delayFinderCounter % 25) == 0) {
         m_delayFinder.transform(nullptr);
         m_delayFinderCounter = 0;
+        finderUpdated = true;
     }
     averaging();
+    if (finderUpdated) {
+        trackDelayStep();
+    }
     unlock();
     emit readyRead();
     emit levelChanged();
@@ -759,6 +766,66 @@ Shared::Source Measurement::clone() const
 
     return std::static_pointer_cast<Abstract::Source>(cloned);
 }
+bool Measurement::trackDelay() const noexcept
+{
+    return m_trackDelay;
+}
+
+void Measurement::setTrackDelay(bool track)
+{
+    if (m_trackDelay == track) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> guard(m_dataMutex);
+        m_trackDelay = track;
+        m_trackAgreements = 0;
+        m_trackHoldoff = 0;
+    }
+    emit trackDelayChanged(track);
+}
+
+/**
+ * Called from the timer thread with the data locked, after each delay-finder update.
+ * Applies the estimate when the correlation peak is clear, two estimates in a row agree and
+ * the change is more than jitter. After a change the next estimates still see audio from
+ * before the shift, so they are skipped.
+ */
+void Measurement::trackDelayStep()
+{
+    if (!m_trackDelay) {
+        return;
+    }
+    if (m_trackHoldoff > 0) {
+        --m_trackHoldoff;
+        m_trackAgreements = 0;
+        return;
+    }
+    const long delta = estimatedDelta();
+    if (m_delayFinder.peakRatio() < TRACK_MIN_PEAK_RATIO || std::abs(delta) < TRACK_MIN_CHANGE) {
+        m_trackAgreements = 0;
+        return;
+    }
+    if (m_trackAgreements > 0 && std::abs(delta - m_trackCandidate) <= 1) {
+        ++m_trackAgreements;
+    } else {
+        m_trackAgreements = 1;
+        m_trackCandidate = delta;
+    }
+    if (m_trackAgreements < TRACK_AGREEMENTS) {
+        return;
+    }
+    m_trackAgreements = 0;
+    m_trackHoldoff = TRACK_HOLDOFF;
+    const int target = static_cast<int>(estimated());
+    // the delay belongs to the main thread (QML bindings, settings)
+    QMetaObject::invokeMethod(this, [this, target]() {
+        if (m_trackDelay) {
+            setDelay(target);
+        }
+    }, Qt::QueuedConnection);
+}
+
 long Measurement::estimated() const noexcept
 {
     if (m_estimatedDelay > m_delayFinder.size() / 2) {
