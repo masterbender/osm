@@ -66,8 +66,9 @@ QtObject {
     readonly property int fontSizeSmall:  11
     readonly property int fontSize:       13
     readonly property int fontSizeLarge:  16
-    readonly property string monoFamily: Qt.platform.os === "osx" || Qt.platform.os === "ios" ? "Menlo" :
-                                         Qt.platform.os === "windows" ? "Consolas" : "DejaVu Sans Mono"
+    // bundled in fonts/ and loaded in main.cpp
+    readonly property string fontFamily: "Inter"
+    readonly property string monoFamily: "JetBrains Mono"
 
     /// Human readable shortcut, e.g. "Ctrl+Shift+D" -> "⇧⌘D" on macOS
     function shortcutText(sequence) {

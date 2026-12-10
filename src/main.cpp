@@ -20,6 +20,8 @@
 #include <QtQuick/QQuickView>
 #include <QQuickStyle>
 #include <QQmlContext>
+#include <QDebug>
+#include <QFont>
 #include <QFontDatabase>
 #include "inputprobe.h"
 #include "common/settings.h"
@@ -75,11 +77,20 @@ int main(int argc, char *argv[])
 
     QApplication app(argc, argv);
     QQuickStyle::setStyle("Material");
-    QFontDatabase::addApplicationFont(":/fonts/Roboto/Regular.ttf");
-    QFontDatabase::addApplicationFont(":/fonts/Roboto/Bold.ttf");
-    QFontDatabase::addApplicationFont(":/fonts/Roboto/BoldItalic.ttf");
-    QFontDatabase::addApplicationFont(":/fonts/Roboto/Italic.ttf");
-    QFontDatabase::addApplicationFont(":/fonts/osm.ttf");
+    // bundled fonts (SIL OFL, see fonts/*/OFL.txt): Inter for the UI, JetBrains Mono for numbers
+    for (const auto &file : {"Inter/Inter-Regular.ttf", "Inter/Inter-Italic.ttf", "Inter/Inter-Medium.ttf",
+                             "Inter/Inter-SemiBold.ttf", "Inter/Inter-Bold.ttf",
+                             "JetBrainsMono/JetBrainsMono-Regular.ttf", "JetBrainsMono/JetBrainsMono-Bold.ttf",
+                             "osm.ttf"
+                            }) {
+        if (QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/") + file) < 0) {
+            qWarning() << "could not load font" << file;
+        }
+    }
+    // plain QtQuick Text items use the application font; controls take it from the window
+    QFont uiFont = app.font();
+    uiFont.setFamily(QStringLiteral("Inter"));
+    app.setFont(uiFont);
     QCoreApplication::setApplicationName("OpenSoundMeter");
     QCoreApplication::setApplicationVersion(APP_GIT_VERSION);
     QCoreApplication::setOrganizationName("opensoundmeter");
