@@ -89,6 +89,7 @@
         <file alias="workspace/SourceTitle.qml">qml/workspace/SourceTitle.qml</file>
         <file alias="workspace/PlotAxesSection.qml">qml/workspace/PlotAxesSection.qml</file>
         <file alias="workspace/PlotOutputSection.qml">qml/workspace/PlotOutputSection.qml</file>
+        <file alias="workspace/PlotHeader.qml">qml/workspace/PlotHeader.qml</file>
         <file alias="workspace/MagnitudeInspector.qml">qml/workspace/MagnitudeInspector.qml</file>
         <file alias="workspace/StoredInspector.qml">qml/workspace/StoredInspector.qml</file>
         <file alias="workspace/UnionInspector.qml">qml/workspace/UnionInspector.qml</file>
