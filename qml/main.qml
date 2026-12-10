@@ -229,7 +229,7 @@ ApplicationWindow {
                 id: charts
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.margins: 8
+                Layout.margins: 12
             }
 
             Workspace.Inspector {

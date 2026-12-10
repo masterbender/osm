@@ -23,6 +23,7 @@ import OpenSoundMeter 1.0
 import "elements"
 import "SPL" as SPL;
 import "workspace" as Workspace
+import Theme 1.0
 
 Item {
     id: chartview
@@ -50,11 +51,26 @@ Item {
         }
     }
 
+    /// inset of the header and plot inside the card, so the square plot clears the rounded corners
+    readonly property int cardPadding: 6
+
+    Rectangle {
+        id: card
+        anchors.fill: parent
+        radius: Theme.radiusLarge
+        color: Theme.raised
+        border.width: 1
+        border.color: Theme.border
+    }
+
     Workspace.PlotHeader {
         id: plotHeader
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.topMargin: 4
+        anchors.leftMargin: chartview.cardPadding
+        anchors.rightMargin: chartview.cardPadding
         type: chart.type
         plot: chart.plot
         types: chartview.plotTypes
@@ -70,6 +86,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        anchors.leftMargin: chartview.cardPadding
+        anchors.rightMargin: chartview.cardPadding
+        anchors.bottomMargin: chartview.cardPadding
 
         VariableChart {
             id: chart

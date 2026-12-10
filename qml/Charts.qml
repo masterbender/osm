@@ -18,6 +18,7 @@
 import QtQuick 2.7
 import QtQuick.Controls 1.4 //SplitView needs exactly 1.4
 import QtQuick.Layouts 1.3
+import Theme 1.0
 
 Item {
     id: chartsLayout
@@ -27,8 +28,11 @@ Item {
         chartsLayout.onCountChanged.connect(updateCount);
     }
 
+    /// gap between plot cards; it is also the resize handle
+    readonly property int gap: 12
+
     function autoHeight() {
-        first.height = second.height = third.height = chartsLayout.height / count;
+        first.height = second.height = third.height = (chartsLayout.height - gap * (count - 1)) / count;
     }
 
     /// plot object of pane `index` (0 = top), e.g. to open its settings
@@ -139,17 +143,28 @@ Item {
              }
          }
 
-         SystemPalette { id: pal }
-         handleDelegate: Rectangle {
-             width: 1
-             height: 1
-             color: Qt.darker(pal.window, 1.5)
+         // the gap between plot cards is the resize handle; a pill shows while it is hovered.
+         // Double click shares the height equally.
+         handleDelegate: Item {
+             height: chartsLayout.gap
 
-             MouseArea {
-                 anchors.fill: parent
-                 propagateComposedEvents: true
-                 onDoubleClicked: {
-                     autoHeight();
+             Rectangle {
+                 anchors.centerIn: parent
+                 width: 40
+                 height: 4
+                 radius: 2
+                 color: styleData.pressed ? Theme.accent : Theme.borderStrong
+                 visible: styleData.hovered || styleData.pressed
+             }
+
+             // SplitView puts its own drag MouseArea over the delegate (a sibling in the
+             // handle's Loader), so a MouseArea in here never sees the double click
+             Component.onCompleted: {
+                 var siblings = parent ? parent.children : [];
+                 for (var i = 0; i < siblings.length; i++) {
+                     if (siblings[i] !== this && siblings[i].doubleClicked !== undefined) {
+                         siblings[i].doubleClicked.connect(chartsLayout.autoHeight);
+                     }
                  }
              }
          }
