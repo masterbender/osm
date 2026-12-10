@@ -801,7 +801,7 @@ Popup {
                                                     font.pixelSize: Theme.fontSize - 1
                                                     elide: Text.ElideRight
                                                 }
-                                                TextField {
+                                                PanelTextField {
                                                     visible: inputRow.role === 2
                                                     Layout.fillWidth: true
                                                     placeholderText: wizard.measurementName(inputRow.channel)
@@ -903,13 +903,13 @@ Popup {
                                         font.pixelSize: Theme.fontSize
                                     }
                                 }
-                                Slider {
+                                PanelSlider {
                                     Layout.fillWidth: true
                                     from: -60
                                     to: 0
                                     stepSize: 1
                                     value: wizard.signalLevel
-                                    Material.accent: Theme.warn
+                                    accentColor: Theme.warn
                                     onMoved: {
                                         wizard.signalLevel = value;
                                         if (wizard.generatorPlaying && !fadeIn.running)
@@ -1022,7 +1022,7 @@ Popup {
                                             font.pixelSize: Theme.fontSize
                                             Layout.preferredWidth: 16
                                         }
-                                        TextField {
+                                        PanelTextField {
                                             Layout.fillWidth: true
                                             text: wizard.measurementName(reviewRow.channel)
                                             selectByMouse: true
@@ -1074,7 +1074,7 @@ Popup {
                             }
                             RowLayout {
                                 spacing: 8
-                                TextField {
+                                PanelTextField {
                                     id: templateName
                                     Layout.preferredWidth: 220
                                     placeholderText: qsTr("Template name")
@@ -1095,7 +1095,7 @@ Popup {
                             }
                         }
 
-                        CheckBox {
+                        PanelCheckBox {
                             text: qsTr("Find missing delays automatically after start")
                             checked: wizard.autoDelay
                             onToggled: wizard.autoDelay = checked

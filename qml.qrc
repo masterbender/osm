@@ -52,6 +52,9 @@
         <file alias="workspace/Segmented.qml">qml/workspace/Segmented.qml</file>
         <file alias="workspace/LevelBar.qml">qml/workspace/LevelBar.qml</file>
         <file alias="workspace/PanelButton.qml">qml/workspace/PanelButton.qml</file>
+        <file alias="workspace/PanelCheckBox.qml">qml/workspace/PanelCheckBox.qml</file>
+        <file alias="workspace/PanelSlider.qml">qml/workspace/PanelSlider.qml</file>
+        <file alias="workspace/PanelTextField.qml">qml/workspace/PanelTextField.qml</file>
         <file alias="workspace/Kbd.qml">qml/workspace/Kbd.qml</file>
         <file alias="workspace/InspectorPage.qml">qml/workspace/InspectorPage.qml</file>
         <file alias="workspace/InspectorSection.qml">qml/workspace/InspectorSection.qml</file>

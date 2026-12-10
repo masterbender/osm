@@ -63,7 +63,7 @@ InspectorPage {
             Layout.fillWidth: true
             spacing: 8
 
-            CheckBox {
+            PanelCheckBox {
                 Layout.fillWidth: true
                 text: qsTr("Show threshold line")
                 checked: page.dataObject.showThreshold

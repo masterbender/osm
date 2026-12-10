@@ -29,7 +29,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ `dev.sh` for a one-command rebuild and run
 - ⬜ Bundle fonts (Inter, JetBrains Mono). The UI currently uses system fonts plus Menlo/Consolas.
 - ✅ Compact themed DropDown and SpinBox (32 px, Theme tokens). Restyled at the base (`elements/DropDown.qml`, `elements/SelectableSpinBox.qml`), so every inspector, the wizard and the plot-type selectors use them. The popup uses compact rows (`elements/DropDownItem.qml`) and is at least as wide as its longest entry; spin box steppers are stacked on the right (`indicators: false` hides them).
-- ⬜ Replace the remaining Material controls (CheckBox, Slider, TextField) with compact themed ones
+- ✅ Themed CheckBox, Slider and TextField (`workspace/PanelCheckBox.qml`, `PanelSlider.qml`, `PanelTextField.qml`), named like `PanelButton`. Check boxes are 16 px, filled with the text colour when checked (a dash when partial); the slider fills its track in `accentColor` (amber for the generator level, as in the design); text fields match the spin boxes. Used by every inspector, the setup wizard, `NameField` and About. The Stored notes box already had a themed frame; the command palette search field is bare by design.
 
 ### Header
 - ✅ Project name, plus opened/saved time

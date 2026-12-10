@@ -59,7 +59,7 @@ InspectorPage {
     InspectorSection {
         title: qsTr("Coherence")
 
-        CheckBox {
+        PanelCheckBox {
             id: coherence
             text: qsTr("Use coherence as transparency")
             checked: page.dataObject.coherence

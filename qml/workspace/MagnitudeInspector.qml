@@ -68,7 +68,7 @@ InspectorPage {
                 onActivated: page.dataObject.pointsPerOctave = model[currentIndex]
             }
         }
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Invert Y axis")
             checked: page.dataObject.invert
             onToggled: page.dataObject.invert = checked
@@ -78,7 +78,7 @@ InspectorPage {
     InspectorSection {
         title: qsTr("Coherence")
 
-        CheckBox {
+        PanelCheckBox {
             id: coherence
             text: qsTr("Use coherence as transparency")
             checked: page.dataObject.coherence

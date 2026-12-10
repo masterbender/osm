@@ -70,7 +70,7 @@ InspectorPage {
             }
         }
 
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Flip (inverse magnitude)")
             checked: page.dataObjectData.inverse
             onToggled: page.dataObjectData.inverse = checked
@@ -78,7 +78,7 @@ InspectorPage {
             ToolTip.text: qsTr("inverse magnitude data")
         }
 
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Invert polarity (+/–)")
             checked: page.dataObjectData.polarity
             onToggled: page.dataObjectData.polarity = checked
@@ -86,7 +86,7 @@ InspectorPage {
             ToolTip.text: qsTr("inverse polarity")
         }
 
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Ignore coherence (100%)")
             checked: page.dataObjectData.ignoreCoherence
             onToggled: page.dataObjectData.ignoreCoherence = checked

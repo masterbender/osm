@@ -50,7 +50,7 @@ InspectorPage {
                 onActivated: page.dataObject.selected = [model.get(index)]
             }
         }
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Pause")
             checked: !page.dataObject.active
             onToggled: page.dataObject.active = !checked

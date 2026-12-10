@@ -42,7 +42,7 @@ InspectorPage {
                 onActivated: page.dataObject.mode = index
             }
         }
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Normalize")
             checked: page.dataObject.normalized
             onToggled: page.dataObject.normalized = checked

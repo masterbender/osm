@@ -142,7 +142,7 @@ InspectorPage {
     InspectorSection {
         title: qsTr("Peak")
 
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Hold peak")
             enabled: page.hasPeak
             checked: page.dataObject.meter.peakHold

@@ -84,7 +84,7 @@ InspectorPage {
                 }
             }
         }
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Hold peaks")
             visible: mode.currentIndex !== 0 /*line*/
             checked: page.dataObject.showPeaks

@@ -77,7 +77,7 @@ InspectorPage {
                 ToolTip.text: qsTr("time")
             }
         }
-        CheckBox {
+        PanelCheckBox {
             text: qsTr("Pause")
             checked: page.dataObject.pause
             onToggled: page.dataObject.pause = checked

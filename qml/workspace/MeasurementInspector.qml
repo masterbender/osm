@@ -187,7 +187,7 @@ Flickable {
             RowLayout {
                 Layout.fillWidth: true
                 FieldLabel { text: qsTr("Calibration") }
-                CheckBox {
+                PanelCheckBox {
                     id: calibrateOn
                     enabled: inspector.isLocal
                     text: qsTr("apply")
