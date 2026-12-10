@@ -19,7 +19,6 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import QtQuick.Dialogs 1.2
-import QtQuick.Controls.Material 2.12
 
 import OpenSoundMeter 1.0
 import SourceModel 1.0
@@ -193,13 +192,12 @@ InspectorPage {
                     { text: "LTW 3", enabled: page.dataObjectData.domain === 0 },
                 ]
                 textRole: "text"
-                delegate: MenuItem {
+                delegate: DropDownItem {
                     width: ListView.view.width
                     text: modelData[modeSelect.textRole]
                     enabled: modelData["enabled"]
-                    Material.foreground: modeSelect.currentIndex === index ? ListView.view.contentItem.Material.accent : ListView.view.contentItem.Material.foreground
+                    current: modeSelect.currentIndex === index
                     highlighted: modeSelect.highlightedIndex === index
-                    hoverEnabled: modeSelect.hoverEnabled
                 }
 
                 currentIndex: page.dataObjectData.mode

@@ -17,6 +17,7 @@
  */
 import QtQuick 2.0
 import QtQuick.Controls 2.2
+import Theme 1.0
 
 Item {
     id: floatspinbox
@@ -33,12 +34,13 @@ Item {
     property bool indicators: true
     property bool background: true
     property int implicitWidth: 120
-    property int fontSize: spinbox.font.pixelSize
-    property int bottomPadding: spinbox.bottomPadding
+    property int fontSize: Theme.fontSize
+    property int bottomPadding: 0
 
     property string units: ""
     width: spinbox.width
     height: spinbox.height
+    implicitHeight: spinbox.implicitHeight
 
     onValueChanged: {
         spinbox.updateValue();
@@ -58,6 +60,7 @@ Item {
         anchors.fill: parent
         font.pixelSize: fontSize
         bottomPadding: floatspinbox.bottomPadding
+        indicators: floatspinbox.indicators
 
         /*
         value changes before a component is completed while applying limits (from and to)
@@ -67,12 +70,6 @@ Item {
             completed = true;
             value = Math.round(floatspinbox.value * floatspinbox.scale * Math.pow(10, floatspinbox.decimals));
 
-            //if indicators is true use default value
-            if (!indicators) {
-                down.indicator.width = 0;
-                up.indicator.height = 0;
-                spacing = 0;
-            }
             if (!floatspinbox.background) {
                 spinbox.background = null
             }

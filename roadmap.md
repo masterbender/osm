@@ -28,7 +28,8 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Shared elements in `qml/workspace/`: `PanelButton`, `Segmented`, `SectionLabel`, `LevelBar`, `Kbd`
 - ✅ `dev.sh` for a one-command rebuild and run
 - ⬜ Bundle fonts (Inter, JetBrains Mono). The UI currently uses system fonts plus Menlo/Consolas.
-- ⬜ Replace the remaining Material controls (DropDown, SpinBox) with compact themed ones. They are 48 px tall, while the design uses 32 px.
+- ✅ Compact themed DropDown and SpinBox (32 px, Theme tokens). Restyled at the base (`elements/DropDown.qml`, `elements/SelectableSpinBox.qml`), so every inspector, the wizard and the plot-type selectors use them. The popup uses compact rows (`elements/DropDownItem.qml`) and is at least as wide as its longest entry; spin box steppers are stacked on the right (`indicators: false` hides them).
+- ⬜ Replace the remaining Material controls (CheckBox, Slider, TextField) with compact themed ones
 
 ### Header
 - ✅ Project name, plus opened/saved time
@@ -184,7 +185,8 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 - Fixed during phase 4: `AutoSaver` wrote the autosave pointer back only in memory after loading it, so a crash or failed start later in the session made the next start come up empty. The data itself was never lost. It now flushes right after a successful load.
 
 - Startup prints three "Detected recursive rearrange" layout warnings. They appear in the original build too, so they predate this work.
-- Material DropDown and SpinBox are taller than the design's controls, so the inspector is longer than intended and scrolls on small screens.
+- Opening the measurement inspector prints "Binding loop detected for property contentHeight" (`MeasurementInspector.qml`). It appears in the build before the compact controls too.
+- Switching the input device in the measurement inspector rewrites the measurement's channel indexes: a measurement with reference In 23 on a one-channel mic came back with reference In 1 after switching to another device and back.
 - Sidebar and inspector together leave little room for plots below 1024 px window width.
 
 ## Decisions
