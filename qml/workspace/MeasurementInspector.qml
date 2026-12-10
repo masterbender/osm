@@ -153,7 +153,7 @@ Flickable {
                     enabled: inspector.isLocal
                     // only a user choice writes the channel: replacing the model resets
                     // currentIndex, which must not overwrite the stored channel
-                    onActivated: dataObjectData.dataChanel = index
+                    onActivated: dataObjectData.dataChanel = Channels.channelAt(count, index)
                     displayText: currentIndex >= 0 ? currentText : inspector.missingChannelText(dataObjectData.dataChanel)
                 }
             }
@@ -165,7 +165,7 @@ Flickable {
                     id: referenceChannel
                     Layout.fillWidth: true
                     enabled: inspector.isLocal
-                    onActivated: dataObjectData.referenceChanel = index
+                    onActivated: dataObjectData.referenceChanel = Channels.channelAt(count, index)
                     displayText: currentIndex >= 0 ? currentText : inspector.missingChannelText(dataObjectData.referenceChanel)
                 }
             }
@@ -487,11 +487,15 @@ Flickable {
     // (so switching back to its device restores it) and shows as missing.
     function syncChannels() {
         var count = measurementChannel.count;
-        measurementChannel.currentIndex = dataObjectData.dataChanel < count ? dataObjectData.dataChanel : -1;
-        referenceChannel.currentIndex = dataObjectData.referenceChanel < count ? dataObjectData.referenceChanel : -1;
+        measurementChannel.currentIndex = Channels.rowOf(count, dataObjectData.dataChanel);
+        referenceChannel.currentIndex = Channels.rowOf(count, dataObjectData.referenceChanel);
     }
 
     function missingChannelText(channel) {
+        // a remote measurement's device isn't in the local list: just name the channel
+        if (!isLocal) {
+            return Channels.label(null, channel);
+        }
         return qsTr("In %1 (not on this device)").arg(channel + 1);
     }
 

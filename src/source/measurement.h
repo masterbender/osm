@@ -120,6 +120,7 @@ public:
     void setDeviceId(const audio::DeviceInfo::Id &deviceId);
     QString deviceName() const;
     void selectDevice(const QString &name);
+    void convertLegacyLoop();
 
     Q_INVOKABLE void applyAutoGain(const float reference) override;
     Q_INVOKABLE void destroy() override final;

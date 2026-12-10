@@ -73,6 +73,9 @@ Measurement::Measurement(QObject *parent) : Abstract::Source(parent), Meta::Meas
         selectDevice(   m_settings->reactValue<Measurement, QString>(           "device",       this,
                                                                                 &Measurement::deviceNameChanged,        deviceName()).toString());
     }
+    // saved settings may hold the old Loop index; a new measurement's default reference
+    // (In 2) is Loop on a one-input device, as it always was
+    convertLegacyLoop();
     setTimeDomainSize(static_cast<unsigned int>(pow(2, 12)));
 
     updateFftPower();
@@ -180,6 +183,7 @@ void Measurement::fromJSON(QJsonObject data, const SourceList *list) noexcept
     setWindowFunctionType(data["window.type"     ].toInt(m_windowFunctionType));
     setPolarity(         data["polarity"         ].toBool(polarity()));
     selectDevice(        data["deviceName"       ].toString(deviceName()));
+    convertLegacyLoop();
     setInputFilter(      data["inputFilters"     ].toInt(inputFilter()));
 
     QJsonObject calibration = data["calibration"].toObject();
@@ -369,6 +373,32 @@ void Measurement::selectDevice(const QString &name)
     setDeviceId(id);
 }
 
+/**
+ * Older versions stored Loop as the index right after the device's last input, so its meaning
+ * changed with the device. When the device is present, turn that index into LOOP_CHANNEL.
+ * Without the device the index is kept; it still reads the loop and shows as a missing input.
+ */
+void Measurement::convertLegacyLoop()
+{
+    const auto devices = audio::Client::getInstance()->getDeviceList();
+    for (const auto &device : devices) {
+        if (device.id() != deviceId()) {
+            continue;
+        }
+        const auto inputs = static_cast<unsigned int>(device.inputChannels().size());
+        if (inputs == 0) {
+            return;
+        }
+        if (dataChanel() == inputs) {
+            setDataChanel(LOOP_CHANNEL);
+        }
+        if (referenceChanel() == inputs) {
+            setReferenceChanel(LOOP_CHANNEL);
+        }
+        return;
+    }
+}
+
 void Measurement::applyAutoGain(const float reference)
 {
     setGain(reference - level(Weighting::A, Meter::Slow) + gain());
@@ -474,7 +504,7 @@ void Measurement::writeData(const char *data, qint64 len)
     float sample;
     auto totalChanels = m_audioStream->format().channelCount;
     unsigned int currentChanel = 0;
-    // A channel index the device doesn't have (Loop, or a channel kept from another device)
+    // A channel the device doesn't have (LOOP_CHANNEL, or a channel kept from another device)
     // reads the generator loop. The stored index is never rewritten, so switching back restores it.
     bool forceRef = referenceChanel() >= totalChanels;
     bool forceData = dataChanel() >= totalChanels;
@@ -689,8 +719,8 @@ Shared::Source Measurement::store()
         "offset: " + QString("%1").arg(offset(), 0, 'f', 2) + "dB \n" +
         deviceName() + " " +
         QString::number(sampleRate() / 1000.f, 'f', 1) + "kHz " +
-        QString(" R: %1").arg(referenceChanel() + 1) +
-        QString(" M: %1").arg(dataChanel() + 1) +
+        QString(" R: %1").arg(referenceChanel() == LOOP_CHANNEL ? QStringLiteral("Loop") : QString::number(referenceChanel() + 1)) +
+        QString(" M: %1").arg(dataChanel() == LOOP_CHANNEL ? QStringLiteral("Loop") : QString::number(dataChanel() + 1)) +
         (polarity() ? " polarity inversed" : "") +
         (calibration() ? " calibrated" : "") + " \n" +
         "Window: " + WindowFunction::name(m_windowFunctionType) + "\t" +

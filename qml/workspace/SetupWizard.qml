@@ -24,6 +24,7 @@ import QtQuick.Dialogs 1.2
 import Audio 1.0
 import Theme 1.0
 import "qrc:/elements"
+import "qrc:/workspace/Channels.js" as Channels
 
 /**
  * New session wizard: interface → inputs → test signal → review.
@@ -210,7 +211,7 @@ Popup {
             m.deviceId = deviceId;
             m.name = measurementName(channel);
             m.dataChanel = channel;
-            m.referenceChanel = referenceChannel >= 0 ? referenceChannel : probe.channelCount; // Loop
+            m.referenceChanel = referenceChannel >= 0 ? referenceChannel : Channels.LOOP;
             if (preset.mode >= 0) {
                 m.mode = preset.mode;
                 m.averageType = preset.averageType;
