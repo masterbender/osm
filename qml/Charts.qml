@@ -55,8 +55,9 @@ Item {
     /// show `types` (1..3 plot type names) top to bottom
     function applyLayout(types) {
         var panes = [first, second, third];
+        // changeType() moves an open plot inspector over to the new plot
         for (var i = 0; i < types.length && i < panes.length; i++) {
-            panes[i].type = types[i];
+            panes[i].changeType(types[i]);
         }
         count = Math.min(types.length, panes.length);
         autoHeight();
@@ -71,10 +72,10 @@ Item {
             }
         }
         if (count < panes.length) {
-            panes[count].type = type;
+            panes[count].changeType(type);
             count = count + 1;
         } else {
-            panes[panes.length - 1].type = type;
+            panes[panes.length - 1].changeType(type);
         }
         autoHeight();
     }

@@ -233,7 +233,7 @@ MenuBar {
             shortcut: "Ctrl+Shift+K"
             checkable: false
             onTriggered: {
-                applicationWindow.properiesbar.open(null, "qrc:/Calculator.qml");
+                applicationWindow.properiesbar.open(null, "qrc:/workspace/CalculatorInspector.qml");
             }
         }
         MenuItem {

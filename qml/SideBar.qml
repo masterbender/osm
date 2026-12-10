@@ -152,10 +152,10 @@ Item {
                             if (group && group.data) {
                                 switch (group.data.objectName) {
                                     case "Group":
-                                        applicationWindow.properiesbar.open(group, "qrc:/source/GroupProperties.qml");
+                                        applicationWindow.properiesbar.open(group, "qrc:/workspace/GroupInspector.qml");
                                         break;
                                     case "Equalizer":
-                                        applicationWindow.properiesbar.open(group, "qrc:/source/EqualizerProperties.qml");
+                                        applicationWindow.properiesbar.open(group, "qrc:/workspace/EqualizerInspector.qml");
                                     break;
                                 }
                             }

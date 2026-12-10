@@ -20,7 +20,7 @@ import "qrc:/workspace"
 
 /// Filter source: corner frequency (the type is in its name).
 SourceRow {
-    propertiesQml: "qrc:/source/FilterProperties.qml"
+    propertiesQml: "qrc:/workspace/FilterInspector.qml"
     detail: {
         if (!dataModelData) {
             return "";

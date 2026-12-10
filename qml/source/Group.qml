@@ -21,7 +21,7 @@ import "qrc:/workspace"
 /// Group: › opens its sources (as does a double click).
 SourceRow {
     chartable: false
-    propertiesQml: "qrc:/source/GroupProperties.qml"
+    propertiesQml: "qrc:/workspace/GroupInspector.qml"
     icon: "\uf114"
     drillable: true
     detail: dataModelData && dataModelData.sourceList ? dataModelData.sourceList.count : ""

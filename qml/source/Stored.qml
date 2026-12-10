@@ -20,5 +20,5 @@ import "qrc:/workspace"
 
 /// Stored trace in the source list.
 SourceRow {
-    propertiesQml: "qrc:/source/StoredProperties.qml"
+    propertiesQml: "qrc:/workspace/StoredInspector.qml"
 }

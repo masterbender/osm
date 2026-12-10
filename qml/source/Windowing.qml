@@ -20,6 +20,6 @@ import "qrc:/workspace"
 
 /// Windowing source: shows what it windows.
 SourceRow {
-    propertiesQml: "qrc:/source/WindowingProperties.qml"
+    propertiesQml: "qrc:/workspace/WindowingInspector.qml"
     detail: dataModelData ? dataModelData.tipName : ""
 }

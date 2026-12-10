@@ -20,7 +20,7 @@ import "qrc:/workspace"
 
 /// Standard line (e.g. equal-loudness contour).
 SourceRow {
-    propertiesQml: "qrc:/source/StandardLineProperties.qml"
+    propertiesQml: "qrc:/workspace/StandardLineInspector.qml"
     // equal-loudness contours show their level; other modes are already in the name
     detail: !dataModelData ? "" :
             dataModelData.mode === 0 ? qsTr("%1 phon").arg(Math.round(dataModelData.loudness)) :

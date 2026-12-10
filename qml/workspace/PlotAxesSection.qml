@@ -32,6 +32,8 @@ InspectorSection {
     property real xStep: 0.1
     property int xDecimals: 2
     property int yDecimals: 2
+    /// display factor for y (value shown = stored value × yScale), e.g. the delay plots
+    property real yScale: 1
     title: qsTr("Axes")
 
     FieldRow {
@@ -75,6 +77,7 @@ InspectorSection {
             value: axes.showY ? axes.dataObject.ymin : 0
             step: axes.yStep
             decimals: axes.yDecimals
+            scale: axes.yScale
             units: axes.showY && axes.dataObject.yLabel !== undefined ? axes.dataObject.yLabel : ""
             tooltiptext: qsTr("y from")
             onValueChanged: if (axes.showY) axes.dataObject.ymin = value
@@ -91,6 +94,7 @@ InspectorSection {
             value: axes.showY ? axes.dataObject.ymax : 0
             step: axes.yStep
             decimals: axes.yDecimals
+            scale: axes.yScale
             units: axes.showY && axes.dataObject.yLabel !== undefined ? axes.dataObject.yLabel : ""
             tooltiptext: qsTr("y to")
             onValueChanged: if (axes.showY) axes.dataObject.ymax = value

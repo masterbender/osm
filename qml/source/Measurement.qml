@@ -35,7 +35,7 @@ Item {
     property bool chartable : true;
     property bool highlight : false;
     property bool hovered : false;
-    property string propertiesQml: "qrc:/source/MeasurementProperties.qml"
+    property string propertiesQml: "qrc:/workspace/MeasurementInspector.qml"
     readonly property bool isCard: true
     readonly property int actionsRightMargin: 40   // keep SourceLayout's hover buttons clear of the eye toggle
     readonly property var modeLabels: ({ "10": "1K", "11": "2K", "12": "4K", "13": "8K",

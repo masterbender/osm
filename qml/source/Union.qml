@@ -22,7 +22,7 @@ import "qrc:/workspace"
 /// Math source: shows the colours of the sources it combines.
 SourceRow {
     id: union
-    propertiesQml: "qrc:/source/UnionProperties.qml"
+    propertiesQml: "qrc:/workspace/UnionInspector.qml"
 
     Repeater {
         model: union.dataModelData ? union.dataModelData.count : 0

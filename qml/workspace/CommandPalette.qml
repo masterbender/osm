@@ -29,7 +29,7 @@ Popup {
 
     property var chartsItem: null           // Charts.qml instance
     property var viewPresets: []            // [{name, types}]
-    property var propertiesBar: null        // PropetiesBar.qml instance
+    property var propertiesBar: null        // PanelOpener.qml instance
     property var commands: []               // [{section, title, subject, subjectColor, detail, shortcut, swatch, keywords, run}]
 
     parent: Overlay.overlay
@@ -339,14 +339,14 @@ Popup {
 
     // --- commands --------------------------------------------------------
     readonly property var propertiesByType: ({
-        "Measurement":  "qrc:/source/MeasurementProperties.qml",
-        "Stored":       "qrc:/source/StoredProperties.qml",
-        "Union":        "qrc:/source/UnionProperties.qml",
-        "StandardLine": "qrc:/source/StandardLineProperties.qml",
-        "Filter":       "qrc:/source/FilterProperties.qml",
-        "Equalizer":    "qrc:/source/EqualizerProperties.qml",
-        "Windowing":    "qrc:/source/WindowingProperties.qml",
-        "Group":        "qrc:/source/GroupProperties.qml"
+        "Measurement":  "qrc:/workspace/MeasurementInspector.qml",
+        "Stored":       "qrc:/workspace/StoredInspector.qml",
+        "Union":        "qrc:/workspace/UnionInspector.qml",
+        "StandardLine": "qrc:/workspace/StandardLineInspector.qml",
+        "Filter":       "qrc:/workspace/FilterInspector.qml",
+        "Equalizer":    "qrc:/workspace/EqualizerInspector.qml",
+        "Windowing":    "qrc:/workspace/WindowingInspector.qml",
+        "Group":        "qrc:/workspace/GroupInspector.qml"
     })
 
     function msText(samples, sampleRate) {
@@ -421,7 +421,7 @@ Popup {
               shortcut: "Ctrl+G", keywords: "generator noise signal on off",
               run: function () { gen.enabled = !gen.enabled; } });
         add({ section: A, glyph: "∿", title: qsTr("Generator settings"), keywords: "generator noise signal type level",
-              run: function () { propertiesBar.open(undefined, "qrc:/GeneratorProperties.qml"); } });
+              run: function () { propertiesBar.open(undefined, "qrc:/workspace/GeneratorInspector.qml"); } });
         add({ section: A, glyph: "◠", title: targetTraceModel.show ? qsTr("Hide target curve") : qsTr("Show target curve"),
               shortcut: "Ctrl+T", keywords: "target trace house curve",
               run: function () { targetTraceModel.show = !targetTraceModel.show; } });
@@ -489,7 +489,7 @@ Popup {
               shortcut: "Ctrl+D", keywords: "theme appearance colors",
               run: function () { applicationAppearance.darkMode = !applicationAppearance.darkMode; } });
         add({ section: V, glyph: "⌗", title: qsTr("Calculator"), shortcut: "Ctrl+Shift+K", keywords: "wavelength frequency distance",
-              run: function () { propertiesBar.open(null, "qrc:/Calculator.qml"); } });
+              run: function () { propertiesBar.open(null, "qrc:/workspace/CalculatorInspector.qml"); } });
 
         // File
         var F = qsTr("File");
@@ -505,7 +505,7 @@ Popup {
         add({ section: F, glyph: "▢", title: qsTr("Import transfer or impulse…"), shortcut: "Ctrl+I", keywords: "txt csv wav file",
               run: function () { importDialog.open(); } });
         add({ section: F, glyph: "⇄", title: qsTr("Remote settings"), keywords: "network server client",
-              run: function () { propertiesBar.open(undefined, "qrc:/RemoteProperties.qml"); } });
+              run: function () { propertiesBar.open(undefined, "qrc:/workspace/RemoteInspector.qml"); } });
 
         // Help
         var H = qsTr("Help");

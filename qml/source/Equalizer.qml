@@ -20,7 +20,7 @@ import "qrc:/workspace"
 
 /// Equalizer: › opens its bands as sources (as does a double click).
 SourceRow {
-    propertiesQml: "qrc:/source/EqualizerProperties.qml"
+    propertiesQml: "qrc:/workspace/EqualizerInspector.qml"
     drillable: true
     detail: !dataModelData ? "" : dataModelData.size === 1 ? qsTr("1 band") : qsTr("%1 bands").arg(dataModelData.size)
 }

@@ -23,7 +23,7 @@ import "qrc:/workspace"
 /// Source shared by another Open Sound Meter: connection state, host and a refresh button.
 SourceRow {
     id: item
-    propertiesQml: "qrc:/source/RemoteItemProperties.qml"
+    propertiesQml: "qrc:/workspace/RemoteItemInspector.qml"
     detail: dataModelData ? "@" + dataModelData.host : ""
 
     Rectangle {
@@ -64,9 +64,9 @@ SourceRow {
             return;
         }
         if (dataModelData.objectName === "RemoteMeasurement") {
-            propertiesQml = "qrc:/source/MeasurementProperties.qml";
+            propertiesQml = "qrc:/workspace/MeasurementInspector.qml";
         } else if (dataModelData.objectName === "RemoteStored") {
-            propertiesQml = "qrc:/source/StoredProperties.qml";
+            propertiesQml = "qrc:/workspace/StoredInspector.qml";
         }
     }
 }

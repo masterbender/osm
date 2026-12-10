@@ -70,56 +70,14 @@ InspectorPage {
         }
     }
 
-    // y is stored in radians and shown in ms (yScale): built here, the shared rows have no scale
+    // y is stored in the plot's internal unit and shown in ms (yScale)
     PlotAxesSection {
-        id: axes
         dataObject: page.dataObject
         xDecimals: 0
         xStep: 1
-        showY: false
-
-        FieldRow {
-            label: qsTr("Y from")
-            FloatSpinBox {
-                id: yminFloatBox
-                Layout.fillWidth: true
-                step: 1.0
-                decimals: 0
-                scale: page.dataObject.yScale
-                min: page.dataObject.yLowLimit
-                max: page.dataObject.yHighLimit
-                value: page.dataObject.ymin
-                units: page.dataObject.yLabel
-                tooltiptext: qsTr("y from")
-                onValueChanged: page.dataObject.ymin = value
-            }
-        }
-        FieldRow {
-            label: qsTr("Y to")
-            FloatSpinBox {
-                id: ymaxFloatBox
-                Layout.fillWidth: true
-                step: 1.0
-                decimals: 0
-                scale: page.dataObject.yScale
-                min: page.dataObject.yLowLimit
-                max: page.dataObject.yHighLimit
-                value: page.dataObject.ymax
-                units: page.dataObject.yLabel
-                tooltiptext: qsTr("y to")
-                onValueChanged: page.dataObject.ymax = value
-            }
-        }
-
-        Connections {
-            target: page.dataObject
-            function onYminChanged() {
-                yminFloatBox.value = page.dataObject.ymin;
-            }
-            function onYmaxChanged() {
-                ymaxFloatBox.value = page.dataObject.ymax;
-            }
-        }
+        yDecimals: 0
+        yStep: 1
+        yScale: page.dataObject.yScale
     }
 
     PlotOutputSection {

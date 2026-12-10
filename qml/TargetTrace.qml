@@ -50,7 +50,7 @@ Item {
                 text: qsTr("Target Trace")
 
                 PropertiesOpener {
-                   propertiesQml: "qrc:/TargetTraceProperties.qml"
+                   propertiesQml: "qrc:/workspace/TargetTraceInspector.qml"
                    onClicked: {
                        open();
                    }

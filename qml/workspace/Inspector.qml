@@ -22,8 +22,7 @@ import Theme 1.0
 
 /**
  * Right-hand inspector column. Hosts a vertical properties panel for the selected item.
- * Opened through applicationWindow.properiesbar.open(), which routes panels that have
- * an inspector version here (see PropetiesBar.inspectorPanels).
+ * Opened through applicationWindow.properiesbar.open(object, panelQml) (PanelOpener.qml).
  */
 Rectangle {
     id: inspector

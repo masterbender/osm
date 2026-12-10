@@ -60,7 +60,7 @@ Item {
         types: chartview.plotTypes
         onTypeRequested: chartview.changeType(type)
         onSettingsRequested: opener.open()
-        onTargetRequested: applicationWindow.properiesbar.open(targetTraceModel, "qrc:/TargetTraceProperties.qml")
+        onTargetRequested: applicationWindow.properiesbar.open(targetTraceModel, "qrc:/workspace/TargetTraceInspector.qml")
     }
 
     // everything below the header; plot coordinates are relative to this item
@@ -140,40 +140,40 @@ Item {
                 opener.propertiesQml = null;
                 switch(type) {
                 case "Spectrum":
-                    opener.propertiesQml = "qrc:/Plot/RTAProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/RTAInspector.qml";
                     break;
                 case "Magnitude":
-                    opener.propertiesQml = "qrc:/Plot/MagnitudeProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/MagnitudeInspector.qml";
                     break;
                 case "Phase":
-                    opener.propertiesQml = "qrc:/Plot/PhaseProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/PhaseInspector.qml";
                     break;
                 case "Group Delay":
-                    opener.propertiesQml = "qrc:/Plot/GroupDelayProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/GroupDelayInspector.qml";
                     break;
                 case "Phase Delay":
-                    opener.propertiesQml = "qrc:/Plot/PhaseDelayProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/PhaseDelayInspector.qml";
                     break;
                 case "Impulse":
-                    opener.propertiesQml = "qrc:/Plot/ImpulseProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/ImpulseInspector.qml";
                     break;
                 case "Step":
-                    opener.propertiesQml = "qrc:/Plot/StepProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/StepInspector.qml";
                     break;
                 case "Coherence":
-                    opener.propertiesQml = "qrc:/Plot/CoherenceProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/CoherenceInspector.qml";
                     break;
                 case "Spectrogram":
-                    opener.propertiesQml = "qrc:/Plot/SpectrogramProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/SpectrogramInspector.qml";
                     break;
                 case "Crest Factor":
-                    opener.propertiesQml = "qrc:/Plot/CrestFactorProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/CrestFactorInspector.qml";
                     break;
                 case "Nyquist":
-                    opener.propertiesQml = "qrc:/Plot/NyquistProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/NyquistInspector.qml";
                     break;
                 case "Level":
-                    opener.propertiesQml = "qrc:/Plot/LevelProperties.qml";
+                    opener.propertiesQml = "qrc:/workspace/LevelInspector.qml";
                     break;
                 }
             }
@@ -359,7 +359,7 @@ Item {
                         case "Level":
                             return;
                     }
-                    applicationWindow.properiesbar.open(obj, "qrc:/Calculator.qml");
+                    applicationWindow.properiesbar.open(obj, "qrc:/workspace/CalculatorInspector.qml");
                 }
             }
         }

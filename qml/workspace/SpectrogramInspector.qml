@@ -46,9 +46,8 @@ InspectorPage {
                 currentIndex: { page.dataObject.selected ? model.indexOf(page.dataObject.selected[0]) : -1 }
                 textRole: "title"
                 valueRole: "source"
-                onCurrentIndexChanged: {
-                    page.dataObject.selected = [model.get(currentIndex)];
-                }
+                // a user choice only: writing back on every index change loops with the binding
+                onActivated: page.dataObject.selected = [model.get(index)]
             }
         }
         CheckBox {
@@ -159,86 +158,13 @@ InspectorPage {
         }
     }
 
-    // Spectrogram uses integer spin boxes (Hz / s) instead of the shared PlotAxesSection
-    InspectorSection {
-        title: qsTr("Axes")
-
-        FieldRow {
-            label: qsTr("X from")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.xmin
-                onValueChanged: page.dataObject.xmin = value
-                from: page.dataObject.xLowLimit
-                to: page.dataObject.xHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("x from")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "Hz"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("X to")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.xmax
-                onValueChanged: page.dataObject.xmax = value
-                from: page.dataObject.xLowLimit
-                to: page.dataObject.xHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("x to")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "Hz"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("Y from")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.ymin
-                onValueChanged: page.dataObject.ymin = value
-                from: page.dataObject.yLowLimit
-                to: page.dataObject.yHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("y from")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "s"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("Y to")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.ymax
-                onValueChanged: page.dataObject.ymax = value
-                from: page.dataObject.yLowLimit
-                to: page.dataObject.yHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("y to")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "s"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
+    // whole Hz; time in tenths of a second
+    PlotAxesSection {
+        dataObject: page.dataObject
+        xDecimals: 0
+        xStep: 1
+        yDecimals: 1
+        yStep: 0.5
     }
 
     PlotOutputSection {

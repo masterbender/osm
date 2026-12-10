@@ -100,7 +100,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 
 ## Phase 3: Inspector migration
 
-All bottom-bar panels now have a vertical version, registered in `PropetiesBar.inspectorPanels`. Every panel was opened in the running app and screenshotted, with no QML errors.
+Every settings panel is a vertical inspector panel. Callers open them with `applicationWindow.properiesbar.open(object, "qrc:/workspace/<Type>Inspector.qml")` (`PanelOpener.qml`); the old bottom bar and the `*Properties.qml` panels are gone. All 26 panels were opened in the running app after the cleanup, with no QML errors.
 
 **Shared building blocks** (in `qml/workspace/`)
 - ✅ `InspectorPage`, `InspectorSection`, `FieldRow`, `Hint`, `PanelTitle`, `SourceTitle`
@@ -128,12 +128,11 @@ All bottom-bar panels now have a vertical version, registered in `PropetiesBar.i
 - ✅ Wavelength calculator → `CalculatorInspector.qml`
 
 **Follow-ups**
-- ⬜ Remove the old `*Properties.qml` files and the bottom bar. The bar is kept only as a fallback for panels missing from the map, and it is never shown now.
-- ⬜ RTA and Spectrogram build their axis rows inline (whole-number Hz/dB/s). Move them to `PlotAxesSection` (with `xDecimals: 0` and `xStep: 1`).
-- ⬜ Group delay and Phase delay have their own scaled y rows. Add `yScale` to `PlotAxesSection` and use it.
-- ⬜ RTA's y unit is hard-coded to "dB", even in phons mode (pre-existing).
-- ⬜ Spectrogram axis fields don't follow mouse zoom (pre-existing).
-- ⬜ `elements/TitledCombo.qml` and `elements/Select.qml` use an undefined name `none` in `ToolTip.visible` (pre-existing).
+- ✅ Removed the 26 old `*Properties.qml` panels, `Calculator.qml`, `ChartProperties.qml`, the old sidebar `Generator.qml` and the bottom bar. `PropetiesBar.qml` became `PanelOpener.qml`, a non-visual object that opens panels in the inspector.
+- ✅ RTA, Spectrogram, Group delay and Phase delay use `PlotAxesSection` (new `yScale` for the delay plots). This also fixed RTA's y unit in phons mode ("ph") and made the Spectrogram fields follow mouse zoom.
+- ✅ `TitledCombo` and `Select` no longer use the undefined name `none`.
+- ✅ Fixed: switching the view (header tabs) with a plot's settings open destroyed the plot under the inspector and logged errors. `Charts.applyLayout()`/`showType()` now go through `Chart.changeType()`, which moves the inspector to the new plot.
+- ✅ Fixed: binding loop in the Spectrogram source picker.
 - ⬜ Equalizer: the band list is still edited only on the Magnitude plot. Consider a band table in the inspector.
 
 ## Phase 4: New session / setup flow
@@ -197,7 +196,7 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 - **⌘K / Ctrl+K** opens the command palette (as in the design); the Calculator moved to **⌘⇧K**.
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.
-- Panels moved into the inspector one at a time. The old `*Properties.qml` files stay until the new panels have had some real use.
+- Panels moved into the inspector one at a time; the old `*Properties.qml` files were removed once all of them had an inspector version.
 - The setup wizard adds measurements to the current project; it never removes sources.
 - Stored rows don't show the "stored at" time from the design: automatic snapshot names already end in "@ HH:mm", and the time keeps them unique.
 - Sidebar sections are fixed by source type. A source can't be dragged into another section.

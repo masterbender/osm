@@ -32,7 +32,7 @@ import "workspace" as Workspace
 ApplicationWindow {
     id:applicationWindow
 
-    property alias properiesbar: bottomtab
+    property alias properiesbar: panelOpener
     property alias charts: charts
     property alias dataSourceList : righttab
     property alias message : message
@@ -210,7 +210,7 @@ ApplicationWindow {
             onPaletteRequested: commandPalette.open()
             onAboutRequested: aboutpopup.open()
             onMenuRequested: sideMenu.open()
-            onGeneratorPropertiesRequested: bottomtab.open(undefined, "qrc:/GeneratorProperties.qml")
+            onGeneratorPropertiesRequested: panelOpener.open(undefined, "qrc:/workspace/GeneratorInspector.qml")
             onNewSessionRequested: setupWizard.open()
         }
 
@@ -225,38 +225,11 @@ ApplicationWindow {
                 Layout.preferredWidth: applicationWindow.narrowWindow ? 230 : 270
             }
 
-            ColumnLayout {
+            Charts {
+                id: charts
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 0
-
-                Charts {
-                    id: charts
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 8
-                }
-
-                // panels without an inspector version yet (plots, filters, groups, ...)
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 128
-                    visible: bottomtab.hasContent
-                    color: Theme.surface
-
-                    Rectangle {
-                        width: parent.width
-                        height: 1
-                        color: Theme.border
-                    }
-
-                    PropetiesBar {
-                        id: bottomtab
-                        anchors.fill: parent
-                        anchors.topMargin: 4
-                        inspector: workspaceInspector
-                    }
-                }
+                Layout.margins: 8
             }
 
             Workspace.Inspector {
@@ -264,7 +237,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 Layout.preferredWidth: 320
                 visible: hasContent || applicationWindow.width >= 1280
-                onCloseRequested: bottomtab.reset()
+                onCloseRequested: panelOpener.reset()
             }
         }
 
@@ -272,15 +245,20 @@ ApplicationWindow {
             Layout.fillWidth: true
             measurement: applicationWindow.focusedMeasurement
             sourceCount: sourceList.count
-            onRemoteRequested: bottomtab.open(undefined, "qrc:/RemoteProperties.qml")
+            onRemoteRequested: panelOpener.open(undefined, "qrc:/workspace/RemoteInspector.qml")
         }
+    }
+
+    PanelOpener {
+        id: panelOpener
+        inspector: workspaceInspector
     }
 
     Workspace.CommandPalette {
         id: commandPalette
         chartsItem: charts
         viewPresets: applicationWindow.viewPresets
-        propertiesBar: bottomtab
+        propertiesBar: panelOpener
     }
 
     Workspace.SetupWizard {

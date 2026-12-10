@@ -98,107 +98,18 @@ InspectorPage {
         }
     }
 
-    // RTA uses integer spin boxes (Hz / dB) instead of the shared PlotAxesSection
-    InspectorSection {
+    // whole Hz and dB; the y unit follows the scale (dB, or ph for phons)
+    PlotAxesSection {
         id: axes
-        title: qsTr("Axes")
-
-        FieldRow {
-            label: qsTr("X from")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.xmin
-                onValueChanged: page.dataObject.xmin = value
-                from: page.dataObject.xLowLimit
-                to: page.dataObject.xHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("x from")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "Hz"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("X to")
-            SelectableSpinBox {
-                Layout.fillWidth: true
-                value: page.dataObject.xmax
-                onValueChanged: page.dataObject.xmax = value
-                from: page.dataObject.xLowLimit
-                to: page.dataObject.xHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("x to")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "Hz"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("Y from")
-            SelectableSpinBox {
-                id: ymin
-                Layout.fillWidth: true
-                value: page.dataObject.ymin
-                onValueChanged: page.dataObject.ymin = value
-                from: page.dataObject.yLowLimit
-                to: page.dataObject.yHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("y from")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "dB"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-        FieldRow {
-            label: qsTr("Y to")
-            SelectableSpinBox {
-                id: ymax
-                Layout.fillWidth: true
-                value: page.dataObject.ymax
-                onValueChanged: page.dataObject.ymax = value
-                from: page.dataObject.yLowLimit
-                to: page.dataObject.yHighLimit
-                editable: true
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("y to")
-                textFromValue: function(value, locale) {
-                    return Number(value) + "dB"
-                }
-                valueFromText: function(text, locale) {
-                    return parseInt(text)
-                }
-            }
-        }
-
-        function onYLimitsChanged() {
-            ymax.from  = page.dataObject.yLowLimit;
-            ymax.to    = page.dataObject.yHighLimit;
-            ymax.value = page.dataObject.ymax;
-            ymin.from  = page.dataObject.yLowLimit;
-            ymin.to    = page.dataObject.yHighLimit;
-            ymin.value = page.dataObject.ymin;
-        }
+        dataObject: page.dataObject
+        xDecimals: 0
+        xStep: 1
+        yDecimals: 0
+        yStep: 1
 
         Connections {
             target: page.dataObject
-            function onYmaxChanged() {
-                axes.onYLimitsChanged();
-            }
-            function onYminChanged() {
-                axes.onYLimitsChanged();
-            }
+            function onScaleChanged() { axes.refreshY(); }
         }
     }
 
