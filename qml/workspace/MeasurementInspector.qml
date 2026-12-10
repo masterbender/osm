@@ -152,8 +152,10 @@ Flickable {
                     id: measurementChannel
                     Layout.fillWidth: true
                     enabled: inspector.isLocal
-                    currentIndex: dataObjectData.dataChanel
-                    onCurrentIndexChanged: if (currentIndex >= 0) dataObjectData.dataChanel = currentIndex
+                    // only a user choice writes the channel: replacing the model resets
+                    // currentIndex, which must not overwrite the stored channel
+                    onActivated: dataObjectData.dataChanel = index
+                    displayText: currentIndex >= 0 ? currentText : inspector.missingChannelText(dataObjectData.dataChanel)
                 }
             }
 
@@ -164,8 +166,8 @@ Flickable {
                     id: referenceChannel
                     Layout.fillWidth: true
                     enabled: inspector.isLocal
-                    currentIndex: dataObjectData.referenceChanel
-                    onCurrentIndexChanged: if (currentIndex >= 0) dataObjectData.referenceChanel = currentIndex
+                    onActivated: dataObjectData.referenceChanel = index
+                    displayText: currentIndex >= 0 ? currentText : inspector.missingChannelText(dataObjectData.referenceChanel)
                 }
             }
 
@@ -465,15 +467,31 @@ Flickable {
 
     Component.onCompleted: updateChannels()
 
+    Connections {
+        target: dataObjectData
+        ignoreUnknownSignals: true
+        function onDataChanelChanged() { inspector.syncChannels(); }
+        function onReferenceChanelChanged() { inspector.syncChannels(); }
+    }
+
     function updateChannels() {
-        var measurementIndex = dataObjectData.dataChanel;
-        var referenceIndex = dataObjectData.referenceChanel;
         var channelNames = deviceModel.channelNames(deviceSelect.currentIndex);
         channelNames.push("Loop");
         measurementChannel.model = channelNames;
         referenceChannel.model = channelNames;
-        measurementChannel.currentIndex = measurementIndex < channelNames.length ? measurementIndex : -1;
-        referenceChannel.currentIndex = referenceIndex < channelNames.length ? referenceIndex : -1;
+        syncChannels();
+    }
+
+    // Selects the stored channels. A channel the device doesn't have stays stored
+    // (so switching back to its device restores it) and shows as missing.
+    function syncChannels() {
+        var count = measurementChannel.count;
+        measurementChannel.currentIndex = dataObjectData.dataChanel < count ? dataObjectData.dataChanel : -1;
+        referenceChannel.currentIndex = dataObjectData.referenceChanel < count ? dataObjectData.referenceChanel : -1;
+    }
+
+    function missingChannelText(channel) {
+        return qsTr("In %1 (not on this device)").arg(channel + 1);
     }
 
     function applyEstimatedDelay() {

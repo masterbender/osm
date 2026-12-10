@@ -323,7 +323,7 @@ Item {
                 id: measurementChannel
                 enabled: isLocal
                 currentIndex: dataObjectData.dataChanel
-                onCurrentIndexChanged: dataObjectData.dataChanel = currentIndex
+                onActivated: dataObjectData.dataChanel = index
                 displayText: "M: " + currentText
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("measurement chanel number")
@@ -334,7 +334,7 @@ Item {
                 id: referenceChannel
                 enabled: isLocal
                 currentIndex: dataObjectData.referenceChanel
-                onCurrentIndexChanged: dataObjectData.referenceChanel = currentIndex
+                onActivated: dataObjectData.referenceChanel = index
                 displayText: "R: " + currentText
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("reference chanel number")

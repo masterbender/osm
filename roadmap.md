@@ -187,7 +187,8 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 
 - Startup prints three "Detected recursive rearrange" layout warnings. They appear in the original build too, so they predate this work.
 - Opening the measurement inspector prints "Binding loop detected for property contentHeight" (`MeasurementInspector.qml`). It appears in the build before the compact controls too.
-- Switching the input device in the measurement inspector rewrites the measurement's channel indexes: a measurement with reference In 23 on a one-channel mic came back with reference In 1 after switching to another device and back.
+- Fixed: switching the input device rewrote the measurement's channels (reference In 23 came back as In 1 after switching to a one-channel mic and back). Two causes: `Measurement::checkChannels()` clamped channels to the device's count, and the inspector wrote back the index reset caused by replacing the channel list. Channels are now only written by a user choice; a channel the device doesn't have stays stored, shows as "In 23 (not on this device)" and reads the loop signal until the device is switched back.
+- "Loop" is stored as the index right after the device's last channel, so its meaning depends on the device: Loop on a one-channel mic (index 1) becomes In 2 on a two-channel interface. Fixing this needs a dedicated loop value in `Measurement`, the project file, the remote protocol and the setup wizard. 🔧
 - Sidebar and inspector together leave little room for plots below 1024 px window width.
 
 ## Decisions

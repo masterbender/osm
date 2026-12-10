@@ -474,6 +474,8 @@ void Measurement::writeData(const char *data, qint64 len)
     float sample;
     auto totalChanels = m_audioStream->format().channelCount;
     unsigned int currentChanel = 0;
+    // A channel index the device doesn't have (Loop, or a channel kept from another device)
+    // reads the generator loop. The stored index is never rewritten, so switching back restores it.
     bool forceRef = referenceChanel() >= totalChanels;
     bool forceData = dataChanel() >= totalChanels;
     float loopSample = 0;
@@ -861,7 +863,6 @@ void Measurement::updateAudio()
         m_audioStream->close();
     }
     m_audioStream = nullptr;
-    checkChannels();
     if (active()) {
         std::async([this]() {
             audio::Format format = audio::Client::getInstance()->deviceInputFormat(m_deviceId);
@@ -879,17 +880,6 @@ void Measurement::updateAudio()
         });
     }
 }
-void Measurement::checkChannels()
-{
-    audio::Format format = audio::Client::getInstance()->deviceInputFormat(m_deviceId);
-    if (m_referenceChanel > format.channelCount) {
-        setReferenceChanel(format.channelCount - 1);
-    }
-    if (m_dataChanel > format.channelCount) {
-        setDataChanel(format.channelCount - 1);
-    }
-}
-
 void Measurement::destroy()
 {
     setActive(false);

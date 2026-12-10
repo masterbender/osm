@@ -195,7 +195,6 @@ private:
     std::pair<std::shared_ptr<math::Filter>, std::shared_ptr<math::Filter>> m_inputFilters;
 
     void updateAudio();
-    void checkChannels();
 
 signals:
     void audioFormatChanged();
