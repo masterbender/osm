@@ -190,11 +190,11 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 - Opening the measurement inspector prints "Binding loop detected for property contentHeight" (`MeasurementInspector.qml`). It appears in the build before the compact controls too.
 - Fixed: switching the input device rewrote the measurement's channels (reference In 23 came back as In 1 after switching to a one-channel mic and back). Two causes: `Measurement::checkChannels()` clamped channels to the device's count, and the inspector wrote back the index reset caused by replacing the channel list. Channels are now only written by a user choice; a channel the device doesn't have stays stored, shows as "In 23 (not on this device)" and reads the loop signal until the device is switched back.
 - "Loop" is stored as the index right after the device's last channel, so its meaning depends on the device: Loop on a one-channel mic (index 1) becomes In 2 on a two-channel interface. Fixing this needs a dedicated loop value in `Measurement`, the project file, the remote protocol and the setup wizard. 🔧
-- Sidebar and inspector together leave little room for plots below 1024 px window width.
 
 ## Decisions
 
 - Inspector controls bind to the data (`value: data.x`) and write it only from user-action signals: `onValueModified` (spin boxes), `onActivated` (dropdowns, segmented), `onToggled` (checkboxes, buttons). Never write data in `onValueChanged`/`onCurrentIndexChanged`/`onCheckedChanged`, and never assign a control's bound property in JS: both break the sync with outside changes. Use the control's own methods (`increase()`, `incrementCurrentIndex()`), `Qt.binding`, or a revision counter in the binding instead.
+- The minimum window width is **1024 px**. A size saved by an older version is clamped on start. Below 1280 px, where the inspector shares the row with the plots, the sidebar narrows to 230 px.
 - **⌘K / Ctrl+K** opens the command palette (as in the design); the Calculator moved to **⌘⇧K**.
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.

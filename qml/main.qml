@@ -41,7 +41,8 @@ ApplicationWindow {
     property string backgroundColor: Material.backgroundColor
     property string accentColor: Material.accent
     property string foregroundColor: Material.foreground
-    readonly property bool narrowWindow: width < 1024
+    /// below this width the inspector shares the row with the plots: the sidebar narrows
+    readonly property bool narrowWindow: width < 1280
 
     visible: true
     flags: Qt.Window
@@ -53,8 +54,9 @@ ApplicationWindow {
 
         var mainwindowSettings = applicationSettings.getGroup("mainwindow");
 
-        width   = mainwindowSettings.value("width", minimumWidth);
-        height  = mainwindowSettings.value("height", minimumHeight);
+        // a size saved by an older version can be below the current minimum
+        width   = Math.max(minimumWidth, Number(mainwindowSettings.value("width", minimumWidth)));
+        height  = Math.max(minimumHeight, Number(mainwindowSettings.value("height", minimumHeight)));
         x       = mainwindowSettings.value("x", (Screen.width  - width)  / 2);
         y       = mainwindowSettings.value("y", (Screen.height - height) / 2);
 
@@ -63,7 +65,7 @@ ApplicationWindow {
         applicationWindow.onXChanged.connect(function() {applicationSettings.setValue("mainwindow/x", x)});
         applicationWindow.onYChanged.connect(function() {applicationSettings.setValue("mainwindow/y", y)});
     }
-    minimumWidth: 768
+    minimumWidth: 1024
     minimumHeight: 540
     visibility: applicationAppearance.visibility
     color: Theme.background
