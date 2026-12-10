@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "metafilter.h"
+#include <limits>
 
 namespace Meta {
 
@@ -69,6 +70,8 @@ void Filter::setType(Filter::Type newType)
 
     m_type = newType;
     emit typeChanged(m_type);
+    // keep the order valid for the new type (e.g. Butterworth 3 -> Linkwitz-Riley 2)
+    setOrder(m_order);
     emit availableQChanged();
 }
 
@@ -121,6 +124,7 @@ unsigned int Filter::order() const
 
 void Filter::setOrder(unsigned int newOrder)
 {
+    newOrder = nearestOrder(newOrder);
     if (m_order == newOrder)
         return;
     m_order = newOrder;
@@ -128,7 +132,24 @@ void Filter::setOrder(unsigned int newOrder)
     emit availableQChanged();
 }
 
-QVariant Filter::getAvailableOrders()
+unsigned int Filter::nearestOrder(unsigned int order) const
+{
+    // the closest order the current type supports; the lower one on a tie
+    const auto orders = getAvailableOrders().toList();
+    unsigned int best = order;
+    unsigned int bestDistance = std::numeric_limits<unsigned int>::max();
+    for (const auto &item : orders) {
+        auto candidate = item.toUInt();
+        auto distance = candidate > order ? candidate - order : order - candidate;
+        if (distance < bestDistance) {
+            best = candidate;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+QVariant Filter::getAvailableOrders() const
 {
     QList<QVariant> orders;
     switch (type()) {

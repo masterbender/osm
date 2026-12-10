@@ -53,13 +53,8 @@ InspectorPage {
                 currentIndex: page.dataObjectData.type
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Filter type")
-                onActivated: {
-                    page.dataObjectData.type = index;
-                    var orders = page.dataObjectData.orders;
-                    if (orders.indexOf(page.dataObjectData.order) < 0) {
-                        page.dataObjectData.order = orders[0];
-                    }
-                }
+                // the filter moves its order to the nearest one the new type supports
+                onActivated: page.dataObjectData.type = index
             }
         }
 
