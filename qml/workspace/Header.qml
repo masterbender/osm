@@ -109,12 +109,17 @@ Rectangle {
                     color: Theme.text
                 }
                 Label {
+                    id: subtitleLabel
                     Layout.fillWidth: true
                     text: header.projectSubtitle
                     visible: text.length > 0
                     elide: Text.ElideRight
                     font.pixelSize: 12
                     color: Theme.textMuted
+                    HoverHandler { id: subtitleHover }
+                    ToolTip.visible: subtitleHover.hovered && subtitleLabel.truncated
+                    ToolTip.delay: 600
+                    ToolTip.text: header.projectSubtitle
                 }
             }
         }

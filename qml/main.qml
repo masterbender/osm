@@ -97,7 +97,21 @@ ApplicationWindow {
 
     // project title in the header
     property string projectTitle: qsTr("Untitled project")
-    property string projectSubtitle: qsTr("unsaved · autosave on")
+    /// "opened 10:42" / "saved 10:42" for a project file; empty while the workspace has none
+    /// (the title then reads "Untitled project", so the subtitle is just the autosave)
+    property string projectStatus: ""
+    readonly property string projectSubtitle: (projectStatus ? projectStatus + " · " : "") + autosaveText(autoSaver.lastSaved)
+    function shortTime(date) {
+        var today = new Date();
+        return date.toDateString() === today.toDateString()
+                ? Qt.formatTime(date, "hh:mm")
+                : Qt.formatDateTime(date, "d MMM hh:mm");
+    }
+    function autosaveText(date) {
+        return date && !isNaN(date.getTime())
+                ? qsTr("autosaved %1").arg(shortTime(date))
+                : qsTr("autosave on");
+    }
     function setProject(url, verb) {
         var path = url ? url.toString() : "";
         if (!path) {
@@ -105,7 +119,7 @@ ApplicationWindow {
         }
         var name = decodeURIComponent(path.substring(path.lastIndexOf("/") + 1)).replace(/\.osm$/i, "");
         projectTitle = name;
-        projectSubtitle = verb + " " + Qt.formatTime(new Date(), "hh:mm");
+        projectStatus = verb + " " + shortTime(new Date());
     }
     Connections {
         target: sourceList
@@ -120,11 +134,15 @@ ApplicationWindow {
         dialog.rejected.connect(newProjectDone);
         dialog.open();
     }
-    function newProjectAccepted() {
+    /// empty workspace, no project file (menus, header and setup wizard)
+    function resetProject() {
         properiesbar.clear();
         sourceList.reset();
         projectTitle = qsTr("Untitled project");
-        projectSubtitle = qsTr("unsaved · autosave on");
+        projectStatus = "";
+    }
+    function newProjectAccepted() {
+        resetProject();
         newProjectDone();
     }
     function newProjectDone() {

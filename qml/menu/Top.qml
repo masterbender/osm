@@ -85,8 +85,7 @@ MenuBar {
                 dialog.open();
             }
             function closeAccepted() {
-                applicationWindow.properiesbar.clear();
-                sourceList.reset();
+                applicationWindow.resetProject();
                 closeRejected();
             }
             function closeRejected() {

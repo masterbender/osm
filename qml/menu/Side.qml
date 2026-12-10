@@ -31,8 +31,7 @@ Drawer {
     edge: Qt.RightEdge
 
     function closeAccepted() {
-        applicationWindow.properiesbar.clear();
-        sourceList.reset();
+        applicationWindow.resetProject();
         closeRejected();
     }
     function closeRejected() {

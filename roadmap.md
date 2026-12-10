@@ -40,7 +40,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ "Search or run… ⌘K" opens the command palette
 - ✅ About opens from the logo; ☰ opens the side menu when the menu bar is hidden
 - ✅ Generator button shows the output channels ("→ Out 1–2"), using the new `Generator.channelList` property
-- ⬜ Real autosave time in the subtitle. `AutoSaver` has no signals yet. 🔧
+- ✅ Real autosave time in the subtitle: "autosaved 11:25" for an untitled workspace, "saved 11:20 · autosaved 11:25" for a project file (with the date when it is from an earlier day). `AutoSaver.lastSaved` is set on every successful autosave (every 30 s) and, on start, from the restored autosave file's date; before the first autosave it reads "autosave on". If the subtitle is still cut off, it shows in full in a tooltip. New workspace from the menu bar or side menu now also resets the project name and status (it used to keep the old name).
 - ⬜ "+" tab: save the current pane layout as a user view
 - ✅ "New session" button (opens the setup wizard, ⌘⇧N)
 - ⬜ "Library" button (depends on phase 6)
