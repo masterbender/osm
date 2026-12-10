@@ -196,6 +196,16 @@ Popup {
             popup.close();
         }
     }
+
+    CheckBox {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        // iOS never shows the dialog on startup
+        visible: Qt.platform.os !== "ios"
+        text: qsTr("Show on startup")
+        checked: applicationAppearance.showAboutOnStartup
+        onToggled: applicationAppearance.showAboutOnStartup = checked
+    }
 }
 /*##^##
 Designer {

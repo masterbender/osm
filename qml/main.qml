@@ -327,7 +327,8 @@ ApplicationWindow {
         y: 100
         width: applicationWindow.width - 200
         height: applicationWindow.height - 200
-        visible: applicationAppearance.showAboutOnStartup
+        // open once; the dialog's own "Show on startup" box only affects the next start
+        Component.onCompleted: if (applicationAppearance.showAboutOnStartup) open()
     }
 
     Updater {
