@@ -36,6 +36,7 @@ Rectangle {
     signal aboutRequested()
     signal menuRequested()
     signal generatorPropertiesRequested()
+    signal newSessionRequested()
 
     readonly property bool remoteGenerator: remoteClient.controlledGenerator && remoteClient.controlledGenerator.data ? true : false
     readonly property var generator: remoteGenerator ? remoteClient.controlledGenerator.data : generatorModel
@@ -205,6 +206,7 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: header.generator.enabled
                         text: Number(header.generator.gain).toFixed(0).replace("-", "−") + " dBFS" +
+                              header.outputsText() +
                               (header.remoteGenerator ? " · @" + header.generator.host : "")
                         color: Theme.textMuted
                         font.family: Theme.monoFamily
@@ -285,6 +287,15 @@ Rectangle {
             HoverHandler { id: hoverHandler }
         }
 
+        PanelButton {
+            implicitHeight: 36
+            text: qsTr("New session")
+            onClicked: header.newSessionRequested()
+            ToolTip.visible: hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Set up inputs, test signal and measurements (%1)").arg(Theme.shortcutText("Ctrl+Shift+N"))
+        }
+
         // command palette
         AbstractButton {
             id: searchButton
@@ -341,6 +352,23 @@ Rectangle {
             text: "☰"
             onClicked: header.menuRequested()
         }
+    }
+
+    //! " → Out 1–2" for the local generator's output channels (remote generators don't report them)
+    function outputsText() {
+        var list = header.generator ? header.generator.channelList : undefined;
+        if (!list || list.length === 0)
+            return "";
+        var sorted = list.slice().sort(function (a, b) { return a - b; });
+        var parts = [];
+        for (var i = 0; i < sorted.length; ) {
+            var j = i;
+            while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1)
+                ++j;
+            parts.push(j > i ? (sorted[i] + 1) + "–" + (sorted[j] + 1) : String(sorted[i] + 1));
+            i = j + 1;
+        }
+        return " → " + qsTr("Out %1").arg(parts.join(", "));
     }
 
     function generatorTypeName() {

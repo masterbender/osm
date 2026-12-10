@@ -493,6 +493,9 @@ Popup {
 
         // File
         var F = qsTr("File");
+        add({ section: F, glyph: "▢", title: qsTr("New session…"), shortcut: "Ctrl+Shift+N",
+              keywords: "setup wizard rig interface inputs loopback template",
+              run: function () { setupWizard.open(); } });
         add({ section: F, glyph: "▢", title: qsTr("New project"), shortcut: "Ctrl+N", keywords: "workspace reset clear",
               run: function () { applicationWindow.confirmNewProject(); } });
         add({ section: F, glyph: "▢", title: qsTr("Open project…"), shortcut: "Ctrl+O", keywords: "load file",

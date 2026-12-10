@@ -74,6 +74,7 @@ SOURCES += src/main.cpp \
     src/generator/mnoise.cpp \
     \
     src/inputdevice.cpp \
+    src/inputprobe.cpp \
     src/meta/metaequalizer.cpp \
     src/shared/sourcelist_shared.cpp \
     src/source/equalizer.cpp \
@@ -81,6 +82,7 @@ SOURCES += src/main.cpp \
     src/targettrace.cpp \
     \
     src/math/bandpass.cpp \
+    src/math/crosscorrelation.cpp \
     src/math/biquad.cpp \
     src/math/equalloudnesscontour.cpp \
     src/math/integration_tree.cpp \
@@ -210,12 +212,14 @@ HEADERS += \
     src/generator/sinburst.h \
     src/generator/wav.h \
     src/inputdevice.h \
+    src/inputprobe.h \
     src/common/appearance.h \
     src/common/logger.h \
     src/generator/mnoise.h \
     src/common/notifier.h \
     src/common/profiler.h \
     src/math/bandpass.h \
+    src/math/crosscorrelation.h \
     src/math/bessellpf.h \
     src/math/biquad.h \
     src/math/equalloudnesscontour.h \

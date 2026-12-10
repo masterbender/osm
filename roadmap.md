@@ -13,7 +13,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 | 1 | Workspace | 🚧 | 2–3 weeks |
 | 2 | Command palette | ✅ (first version) | 3–5 days |
 | 3 | Inspector migration (remaining panels) | ✅ (remote item untested) | 1–2 weeks |
-| 4 | Setup flow | ⬜ 🔧 | 2–4 weeks |
+| 4 | Setup flow | ✅ (first version; loopback detection not yet tried on a real rig) | 2–4 weeks |
 | 5 | SPL monitor | ⬜ 🔧 | 1–2 weeks |
 | 6 | Trace library & compare | ⬜ 🔧 | 2–4 weeks |
 
@@ -38,10 +38,11 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Pane count switch (1/2/3)
 - ✅ "Search or run… ⌘K" opens the command palette
 - ✅ About opens from the logo; ☰ opens the side menu when the menu bar is hidden
-- ⬜ Show generator output channels in the button. Channels are a `QSet<int>` and aren't readable from QML yet. 🔧
+- ✅ Generator button shows the output channels ("→ Out 1–2"), using the new `Generator.channelList` property
 - ⬜ Real autosave time in the subtitle. `AutoSaver` has no signals yet. 🔧
 - ⬜ "+" tab: save the current pane layout as a user view
-- ⬜ "Library" and "New session" buttons (depend on phases 4 and 6)
+- ✅ "New session" button (opens the setup wizard, ⌘⇧N)
+- ⬜ "Library" button (depends on phase 6)
 
 ### Sources sidebar
 - ✅ Measurement cards: colour, name, eye toggle, channels, delay, M/R levels, mode/averaging chip
@@ -134,14 +135,30 @@ All bottom-bar panels now have a vertical version, registered in `PropetiesBar.i
 
 ## Phase 4: New session / setup flow
 
-- ⬜ Four-step wizard UI: interface → inputs → test signal → review
-- ⬜ Step 1: device list with signal indicator, sample rate, buffer
-- ⬜ Step 2: live meters on every input before any measurement exists 🔧
-- ⬜ Step 2: automatic loopback detection (correlate inputs with the generator output) 🔧
-- ⬜ Step 2: mic and calibration file per input
-- ⬜ Step 3: test signal picker with level and fade-in; Esc mutes
-- ⬜ Step 4: create one measurement per mic with automatic delay
-- ⬜ Rig templates (save/load I/O, mics and views) 🔧
+Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shift+N (`qml/workspace/SetupWizard.qml`). Nothing is created until "Start measuring", and new measurements are added to the current project.
+
+**Backend**
+- ✅ `InputProbe` (`src/inputprobe.*`, QML type `Audio.InputProbe`): opens every channel of one input device without a measurement; RMS and held peak per channel at 10 Hz
+- ✅ Loopback detection: while the generator plays, each input is cross-correlated with the generator output once a second (`src/math/crosscorrelation.*`, about 0.5 s window). A channel with correlation ≥ 0.8 is reported as the loopback, and the lags give each mic's delay relative to it.
+- ✅ `Generator.channelList`: output channels as a list that QML can read and write
+
+**Wizard**
+- ✅ Four steps with a progress list (interface → inputs → test signal → review); steps can be revisited in any order
+- ✅ Step 1: input device cards ("Signal on N inputs" for the selected one), sample rate, generator output device
+- ✅ Step 2: live meter per input, role (unused / reference / measurement mic), mic name and calibration file per mic, "use every input with signal as a mic"
+- ✅ Step 2: loopback banner ("In 1 carries the generator signal … Use as reference"); a "Play pink noise" shortcut when nothing is playing; falls back to the generator (Loop) as reference when there's no reference input
+- ✅ Step 3: signal type cards, level slider, output channel chips, play/stop with a 2 s fade-in; Esc mutes (and closes the wizard when nothing plays)
+- ✅ Step 4: one row per mic with name, channels and the delay found by correlation; analysis preset (LTW · FIFO 4, 64K · FIFO 4, 16K · no averaging, keep defaults)
+- ✅ Delays: set from the correlation when there's a reference input; otherwise the delay finder's estimate is applied 3 s after start (can be switched off)
+- ✅ Rig templates: save from step 4 and apply from the side panel. A template holds the device, roles, mic names, calibration files, test signal, level, outputs, preset and the current views. Stored in the app settings (`rigTemplates`).
+
+**Not done / to check**
+- ⬜ Try loopback detection and automatic delays on a real interface with a loopback. The correlation is unit-tested with synthetic signals (exact lags; about 1.0 for a loopback, 0.4 for a noisy mic, about 0 for unrelated noise), but in the app it was only run on built-in mics, without playing the generator.
+- ⬜ Buffer size and sample rate are shown, not set: the audio layer has no API for them 🔧
+- ⬜ Signal indicator on every device card (currently only the selected device is probed)
+- ⬜ Option to replace the current sources instead of adding to them
+- ⬜ Delete and rename templates
+- ⬜ Coherence per mic in step 4 (currently the correlation with the generator is shown)
 
 ## Phase 5: SPL monitor
 
@@ -164,6 +181,8 @@ All bottom-bar panels now have a vertical version, registered in `PropetiesBar.i
 
 ## Known issues
 
+- Fixed during phase 4: `AutoSaver` wrote the autosave pointer back only in memory after loading it, so a crash or failed start later in the session made the next start come up empty. The data itself was never lost. It now flushes right after a successful load.
+
 - Startup prints three "Detected recursive rearrange" layout warnings. They appear in the original build too, so they predate this work.
 - Material DropDown and SpinBox are taller than the design's controls, so the inspector is longer than intended and scrolls on small screens.
 - Sidebar and inspector together leave little room for plots below 1024 px window width.
@@ -174,4 +193,5 @@ All bottom-bar panels now have a vertical version, registered in `PropetiesBar.i
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.
 - Panels moved into the inspector one at a time. The old `*Properties.qml` files stay until the new panels have had some real use.
+- The setup wizard adds measurements to the current project; it never removes sources.
 - "Add group" moves the selected source into the new group (existing app behavior). Testing must clear the selection first: an automated test once deleted a stored trace this way. It was recovered from the autosave.

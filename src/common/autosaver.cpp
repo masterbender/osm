@@ -60,8 +60,10 @@ void AutoSaver::load()
     m_settings->flush();
     QUrl url(file);
     if (m_sourceList && m_sourceList->load(url)) {
-        //restore if we still alive
+        //restore if we still alive, and write it now: a later crash or failed start
+        //must not lose the pointer to the autosaved session
         m_settings->setValue(FILE_KEY, url);
+        m_settings->flush();
     }
 }
 

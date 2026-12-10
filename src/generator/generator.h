@@ -52,6 +52,8 @@ class Generator : public QObject
     Q_PROPERTY(float duration READ duration WRITE setDuration NOTIFY durationChanged)
 
     Q_PROPERTY(QSet<int> channels READ channels WRITE setChannels NOTIFY channelsChanged)
+    //! output channels as a sorted list, for QML
+    Q_PROPERTY(QVariantList channelList READ channelList WRITE setChannelList NOTIFY channelsChanged)
 
     Q_PROPERTY(bool evenPolarity READ evenPolarity WRITE setEvenPolarity NOTIFY evenPolarityChanged)
 
@@ -115,6 +117,8 @@ public:
     QSet<int> channels() const;
     void setChannels(const QSet<int> &channels);
     void setChannels(const QList<QVariant> channels);
+    QVariantList channelList() const;
+    void setChannelList(const QVariantList &channels);
 
     bool evenPolarity() const;
     void setEvenPolarity(bool newevenPolarity);

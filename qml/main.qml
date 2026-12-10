@@ -211,6 +211,7 @@ ApplicationWindow {
             onAboutRequested: aboutpopup.open()
             onMenuRequested: sideMenu.open()
             onGeneratorPropertiesRequested: bottomtab.open(undefined, "qrc:/GeneratorProperties.qml")
+            onNewSessionRequested: setupWizard.open()
         }
 
         RowLayout {
@@ -280,6 +281,16 @@ ApplicationWindow {
         chartsItem: charts
         viewPresets: applicationWindow.viewPresets
         propertiesBar: bottomtab
+    }
+
+    Workspace.SetupWizard {
+        id: setupWizard
+        chartsItem: charts
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+N"
+        context: Qt.ApplicationShortcut
+        onActivated: setupWizard.visible ? setupWizard.close() : setupWizard.open()
     }
 
     Shortcut {

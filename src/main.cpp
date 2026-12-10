@@ -21,6 +21,7 @@
 #include <QQuickStyle>
 #include <QQmlContext>
 #include <QFontDatabase>
+#include "inputprobe.h"
 #include "common/settings.h"
 #include "common/logger.h"
 #include "common/notifier.h"
@@ -100,6 +101,7 @@ int main(int argc, char *argv[])
 
     qmlRegisterSingletonType(QUrl(QStringLiteral("qrc:/Theme.qml")), "Theme", 1, 0, "Theme");
     qmlRegisterType<audio::DeviceModel>("Audio", 1, 0, "DeviceModel");
+    qmlRegisterType<InputProbe>("Audio", 1, 0, "InputProbe");
     qmlRegisterType<Chart::VariableChart>("OpenSoundMeter", 1, 0, "VariableChart");
     qmlRegisterUncreatableMetaObject(Filter::staticMetaObject, "Measurement", 1, 0, "FilterFrequency",
                                      "Error: only enums");
