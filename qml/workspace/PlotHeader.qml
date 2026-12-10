@@ -44,6 +44,49 @@ Rectangle {
     readonly property bool showsTarget: type === "Magnitude" || type === "Spectrum"
     readonly property var selectedSource: sourceList && sourceList.selected ? sourceList.selected.data : null
 
+    /// ImpulsePlot.analysis() of the selected source: main peak and strongest reflection
+    property var impulse: ({ valid: false })
+
+    Timer {
+        interval: 500
+        repeat: true
+        triggeredOnStart: true
+        running: header.type === "Impulse" && header.plot !== null && header.visible
+        onTriggered: header.refreshImpulse()
+        onRunningChanged: if (!running) header.impulse = { valid: false }
+    }
+
+    Connections {
+        target: sourceList
+        enabled: header.type === "Impulse"
+        function onSelectedChanged() { header.refreshImpulse(); }
+    }
+
+    function refreshImpulse() {
+        var source = sourceList ? sourceList.selected : null;
+        // a hidden source isn't on the plot and its impulse isn't updated
+        if (!source || !source.data || !source.data.active || !plot || typeof plot.analysis !== "function") {
+            impulse = { valid: false };
+            return;
+        }
+        impulse = plot.analysis(source);
+    }
+
+    /// "1,23": fixed decimals in the user's locale
+    function fixed(value, decimals) {
+        return Number(value).toLocaleString(Qt.locale(), 'f', decimals);
+    }
+
+    function reflectionText() {
+        if (!impulse.reflection) {
+            return qsTr(" · no clear reflection");
+        }
+        var level = Math.round(impulse.reflectionLevel);
+        return qsTr(" · reflection +%1 ms, %2 dB")
+                .arg(fixed(impulse.reflectionDelay, 1))
+                .arg(level < 0 ? "−" + (-level) : String(level));
+    }
+
     /// "−24", "+12", "0.5": typographic minus, optional plus sign
     function number(value, plus) {
         var digits = Math.abs(value) >= 10 || Number.isInteger(value) ? 0 : 1;
@@ -168,6 +211,28 @@ Rectangle {
             elide: Text.ElideRight
             Layout.fillWidth: true
             Layout.minimumWidth: 0
+        }
+
+        // "peak at 1,23 ms · reflection +4,2 ms, −16 dB"
+        RowLayout {
+            visible: header.type === "Impulse" && header.impulse.valid === true
+            spacing: 0
+            Label {
+                text: qsTr("peak at ")
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
+            Label {
+                text: header.impulse.valid ? qsTr("%1 ms").arg(header.fixed(header.impulse.peakTime, 2)) : ""
+                color: Theme.text
+                font.family: Theme.monoFamily
+                font.pixelSize: 12
+            }
+            Label {
+                text: header.impulse.valid ? header.reflectionText() : ""
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
         }
 
         Repeater {

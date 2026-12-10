@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "impulseplot.h"
+#include <cmath>
 
 using namespace Chart;
 
@@ -103,4 +104,64 @@ void ImpulsePlot::setNormalized(bool newNormalized)
     m_normalized = newNormalized;
     update();
     emit normalizedChanged(m_normalized);
+}
+
+QVariantMap ImpulsePlot::analysis(const Shared::Source &source) const
+{
+    QVariantMap result{{"valid", false}};
+    if (!source) {
+        return result;
+    }
+
+    source->lock();
+    const unsigned int size = source->timeDomainSize();
+    if (size < 3) {
+        source->unlock();
+        return result;
+    }
+    // the same DC offset the impulse renderer removes
+    const float dc = (source->impulseValue(0) + source->impulseValue(size - 1)) / 2.f;
+
+    unsigned int peakIndex = 0;
+    float peak = 0.f;
+    for (unsigned int i = 0; i < size; ++i) {
+        const float value = std::abs(source->impulseValue(i) - dc);
+        if (value > peak) {
+            peak = value;
+            peakIndex = i;
+        }
+    }
+    const float peakTime = source->impulseTime(peakIndex);
+
+    // strongest local maximum after the direct sound
+    float reflection = 0.f;
+    float reflectionTime = 0.f;
+    for (unsigned int i = peakIndex + 1; i + 1 < size; ++i) {
+        if (source->impulseTime(i) - peakTime < REFLECTION_GUARD_MS) {
+            continue;
+        }
+        const float value = std::abs(source->impulseValue(i) - dc);
+        if (value > reflection &&
+                value >= std::abs(source->impulseValue(i - 1) - dc) &&
+                value >= std::abs(source->impulseValue(i + 1) - dc)) {
+            reflection = value;
+            reflectionTime = source->impulseTime(i);
+        }
+    }
+    source->unlock();
+
+    if (!(peak > 0.f) || !std::isfinite(peak) || !std::isfinite(peakTime)) {
+        return result;
+    }
+    result["valid"] = true;
+    result["peakTime"] = peakTime;
+
+    const float level = reflection > 0.f ? 20.f * std::log10(reflection / peak) : -INFINITY;
+    const bool found = std::isfinite(level) && level >= REFLECTION_FLOOR_DB;
+    result["reflection"] = found;
+    if (found) {
+        result["reflectionDelay"] = reflectionTime - peakTime;
+        result["reflectionLevel"] = level;
+    }
+    return result;
 }

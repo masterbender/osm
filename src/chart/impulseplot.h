@@ -46,6 +46,18 @@ public:
     bool normalized() const;
     void setNormalized(bool newNormalized);
 
+    /**
+     * Main peak and strongest reflection of a source's impulse response:
+     * {valid, peakTime (ms), reflection (bool), reflectionDelay (ms after the peak),
+     *  reflectionLevel (dB relative to the peak)}.
+     */
+    Q_INVOKABLE QVariantMap analysis(const Shared::Source &source) const;
+
+    /// reflections are searched from this long after the peak, past the direct sound itself
+    static constexpr float REFLECTION_GUARD_MS = 1.0f;
+    /// quieter reflections are not reported: they are usually the noise floor
+    static constexpr float REFLECTION_FLOOR_DB = -40.0f;
+
 signals:
     void modeChanged(Mode);
     void normalizedChanged(bool);
