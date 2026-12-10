@@ -15,78 +15,30 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 2.1
-import QtQuick.Layouts 1.3
-import "qrc:/"
+import QtQuick 2.15
+import Theme 1.0
+import "qrc:/workspace"
 
-Item {
-    property var dataModel;
-    property var dataModelData : dataModel.data
-    property bool chartable : true;
-    property bool highlight : false;
-    property string propertiesQml: "qrc:/source/UnionProperties.qml"
-    height: 50
-    width: parent.width
+/// Math source: shows the colours of the sources it combines.
+SourceRow {
+    id: union
+    propertiesQml: "qrc:/source/UnionProperties.qml"
 
-    RowLayout {
-        width: parent.width
+    Repeater {
+        model: union.dataModelData ? union.dataModelData.count : 0
 
-        MulticolorCheckBox {
-            id: checkbox
-            Layout.alignment: Qt.AlignVCenter
+        Rectangle {
+            property var source: union.dataModelData ? union.dataModelData.getSource(index) : null
+            width: 6
+            height: 6
+            radius: 2
+            color: source && source.data ? source.data.color : Theme.borderDashed
 
-            checkedColor: (dataModel && dataModelData ? dataModelData.color : "")
-
-            onCheckStateChanged: {
-                dataModelData.active = checked
-            }
-            Component.onCompleted: {
-                checked = dataModelData.active
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-                font.bold: highlight
-                text:  (dataModel && dataModelData ? dataModelData.name : "")
-            }
-
-            RowLayout {
-                Layout.maximumHeight: 7
-
-                Repeater {
-                    model: dataModel && dataModelData ? dataModelData.count : 0
-
-                    Rectangle {
-                        property var source: dataModel && dataModelData ? dataModelData.getSource(index) : source
-                        color: (source && source.data ? source.data.color : "transparent")
-                        width: 7
-                        height: 7
-                        visible: (source ? true : false)
-
-                        Connections {
-                            target: dataModelData
-                            function onModelChanged() {
-                                source = dataModelData.getSource(index);
-                            }
-                        }
-                    }
+            Connections {
+                target: union.dataModelData
+                function onModelChanged() {
+                    source = union.dataModelData.getSource(index);
                 }
-            }
-
-        }
-
-        Connections {
-            target: dataModelData
-            function onColorChanged() {
-                checkbox.checkedColor = dataModelData.color;
-            }
-            function onActiveChanged() {
-                checkbox.checked = dataModelData ? dataModelData.active : false;
             }
         }
     }

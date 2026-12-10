@@ -15,63 +15,12 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 2.1
-import QtQuick.Layouts 1.3
-import "qrc:/"
+import QtQuick 2.15
+import "qrc:/workspace"
 
-Item {
-    id: group
-
-    property var dataModel : [];
-    property var sharedEqualizer : dataModel.data
-    property bool chartable : true;
-    property bool highlight : false;
-    property string propertiesQml: "qrc:/source/EqualizerProperties.qml"
-
-    width: parent.width
-    height: 50
-
-    RowLayout {
-        width: parent.width
-
-        MulticolorCheckBox {
-            id: checkbox
-            Layout.alignment: Qt.AlignVCenter
-
-            checkedColor: (sharedEqualizer ? sharedEqualizer.color : "")
-
-            onCheckStateChanged: {
-                if (sharedEqualizer) {
-                    sharedEqualizer.active = checked
-                }
-            }
-            Component.onCompleted: {
-                checked = sharedEqualizer ? sharedEqualizer.active : false
-            }
-
-            Connections {
-                target: sharedEqualizer
-                function onColorChanged() {
-                    checkbox.data.checkedColor = sharedEqualizer.color;
-                }
-                function onActiveChanged() {
-                    checkbox.checked = sharedEqualizer ? sharedEqualizer.active : false;
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-
-            RowLayout {
-
-                Label {
-                    Layout.fillWidth: true
-                    font.bold: highlight
-                    text:  (sharedEqualizer ? sharedEqualizer.name : "")
-                }
-            }
-        }
-    }
+/// Equalizer: › opens its bands as sources (as does a double click).
+SourceRow {
+    propertiesQml: "qrc:/source/EqualizerProperties.qml"
+    drillable: true
+    detail: !dataModelData ? "" : dataModelData.size === 1 ? qsTr("1 band") : qsTr("%1 bands").arg(dataModelData.size)
 }

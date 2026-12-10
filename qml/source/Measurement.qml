@@ -19,8 +19,10 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import Theme 1.0
+import Audio 1.0
 import "qrc:/"
 import "qrc:/workspace"
+import "qrc:/workspace/Channels.js" as Channels
 
 /**
  * Measurement card in the source list: name, visibility, channels, delay, input levels.
@@ -32,13 +34,38 @@ Item {
     property var dataModelData : dataModel.data
     property bool chartable : true;
     property bool highlight : false;
+    property bool hovered : false;
     property string propertiesQml: "qrc:/source/MeasurementProperties.qml"
     readonly property bool isCard: true
     readonly property int actionsRightMargin: 40   // keep SourceLayout's hover buttons clear of the eye toggle
     readonly property var modeLabels: ({ "10": "1K", "11": "2K", "12": "4K", "13": "8K",
                                          "14": "16K", "15": "32K", "16": "64K", "LTW": "LTW" })
-    height: 128
+    height: 136
     width: (parent ? parent.width : 0)
+
+    // channel names of the measurement's input device (null while the device isn't available)
+    property var channelNames: null
+    readonly property bool channelMissing: !!dataModelData && dataModelData.objectName === "Measurement" &&
+                                           (Channels.missing(channelNames, dataModelData.dataChanel) ||
+                                            Channels.missing(channelNames, dataModelData.referenceChanel))
+    DeviceModel {
+        id: inputDevices
+        scope: DeviceModel.InputOnly
+        onModelReset: measurement.updateChannelNames()
+    }
+    Connections {
+        target: dataModelData
+        ignoreUnknownSignals: true
+        function onDeviceIdChanged() { measurement.updateChannelNames(); }
+    }
+    function updateChannelNames() {
+        if (!dataModelData || dataModelData.objectName !== "Measurement") {
+            channelNames = null;
+            return;
+        }
+        var index = inputDevices.indexOf(dataModelData.deviceId);
+        channelNames = index >= 0 ? inputDevices.channelNames(index) : null;
+    }
 
     Rectangle {
         id: card
@@ -130,9 +157,15 @@ Item {
                     text: !dataModelData ? "" :
                           dataModelData.error ? qsTr("device busy or not supported") :
                           dataModelData.objectName === "Measurement" ?
-                              qsTr("In %1 ← ref In %2").arg(dataModelData.dataChanel + 1).arg(dataModelData.referenceChanel + 1) :
+                              qsTr("%1 ← ref %2").arg(Channels.label(measurement.channelNames, dataModelData.dataChanel))
+                                                 .arg(Channels.label(measurement.channelNames, dataModelData.referenceChanel)) :
                               qsTr("remote")
-                    color: dataModelData && dataModelData.error ? Theme.danger : Theme.textMuted
+                    color: !dataModelData ? Theme.textMuted :
+                           dataModelData.error ? Theme.danger :
+                           measurement.channelMissing ? Theme.warn : Theme.textMuted
+                    ToolTip.visible: missingHover.hovered && measurement.channelMissing && !dataModelData.error
+                    ToolTip.text: qsTr("A channel isn't on this input device. It reads the generator loop until the device is switched back.")
+                    HoverHandler { id: missingHover }
                     font.pixelSize: 12
                 }
                 Label {
@@ -184,6 +217,7 @@ Item {
         if (!dataModel || !dataModelData) {
             return;
         }
+        updateChannelNames();
         if (!dataModelData.isColorValid()) {
             dataModelData.color = sourceList.nextColor();
         }

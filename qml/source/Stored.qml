@@ -15,55 +15,10 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 2.1
-import QtQuick.Layouts 1.3
-import "qrc:/"
+import QtQuick 2.15
+import "qrc:/workspace"
 
-Item {
-    id: store
-
-    property var dataModel : [];
-    property var dataModelData : dataModel.data
-    property bool chartable : true;
-    property bool highlight : false;
-    property string propertiesQml: "qrc:/source/StoredProperties.qml"
-    height: 50
-    width: parent.width
-
-    RowLayout {
-        width: parent.width
-
-        MulticolorCheckBox {
-            id: checkbox
-            Layout.alignment: Qt.AlignVCenter
-
-            checkedColor: (dataModelData ? dataModelData.color : "")
-
-            onCheckStateChanged: {
-                dataModelData.active = checked
-            }
-            Component.onCompleted: {
-                checked = dataModelData ? dataModelData.active : false
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-                font.bold: highlight
-                text:  (dataModelData ? dataModelData.name : "")
-            }
-
-        }
-
-        Connections {
-            target: dataModelData
-            function onColorChanged() {
-                checkbox.data.checkedColor = dataModelData.color;
-            }
-        }
-    }
+/// Stored trace in the source list.
+SourceRow {
+    propertiesQml: "qrc:/source/StoredProperties.qml"
 }

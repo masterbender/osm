@@ -25,12 +25,30 @@ import QtQuick.Controls.Material 2.12
 
 import SourceModel 1.0
 import OpenSoundMeter 1.0
+import Theme 1.0
 import "elements"
 import "source"
+import "workspace"
 
+/**
+ * Source list, grouped into sections (live measurements, math & filters, groups, stored).
+ * The sections are a view of the list: its own order (used for plotting and saving) is kept.
+ * Row numbers here are not list indexes; sourceModel.listIndex()/rowOf() convert them.
+ */
 ListView {
     id: sideList
     property var sources : null;
+    /// show the "+" for new measurements (the top-level list only)
+    property bool showAdd: true
+    /// shown when the list is empty (an opened group or equalizer)
+    property string emptyText: ""
+
+    readonly property var sectionTitles: ({
+        "live":   qsTr("Live measurements"),
+        "math":   qsTr("Math & filters"),
+        "groups": qsTr("Groups"),
+        "stored": qsTr("Stored")
+    })
 
     Component {
         id: measurementDelegate
@@ -38,6 +56,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -46,6 +65,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -54,6 +74,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -62,6 +83,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -70,6 +92,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -78,6 +101,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -86,6 +110,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
     Component {
@@ -94,6 +119,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
 
@@ -103,6 +129,7 @@ ListView {
             width: sideList.width
             dataModel: modelData
             highlight: modelHighlight
+            hovered: modelHovered
         }
     }
 
@@ -111,7 +138,66 @@ ListView {
     model: SourceModel {
         id: sourceModel
         unrollGroups: false
+        sectioned: true
         list: sources
+    }
+
+    section.property: "section"
+    section.criteria: ViewSection.FullString
+    section.delegate: Item {
+        width: sideList.width
+        height: 28 + (topGap ? 14 : 4)
+        readonly property bool topGap: {
+            sourceModel.sectionCounts; // re-evaluate when sections change
+            return sourceModel.sectionAt(0) !== section || sideList.headerItem.height > 0;
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.topMargin: parent.topGap ? 14 : 0
+            anchors.bottomMargin: 4
+            SectionLabel {
+                Layout.fillWidth: true
+                text: section === "live" ? sideList.sectionTitles[section] :
+                      (sideList.sectionTitles[section] || section) + " · " + (sourceModel.sectionCounts[section] || 0)
+            }
+            PanelButton {
+                visible: section === "live" && sideList.showAdd
+                implicitWidth: 28
+                implicitHeight: 28
+                text: "+"
+                font.pixelSize: 16
+                onClicked: sourceList.addMeasurement()
+                ToolTip.visible: hovered
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Add measurement")
+            }
+        }
+    }
+
+    // keeps "Live measurements +" at the top while there are none
+    header: Item {
+        width: sideList.width
+        height: visible ? 32 : 0
+        visible: sideList.showAdd && !(sourceModel.sectionCounts["live"] > 0)
+        RowLayout {
+            anchors.fill: parent
+            anchors.bottomMargin: 4
+            SectionLabel {
+                Layout.fillWidth: true
+                text: sideList.sectionTitles["live"]
+            }
+            PanelButton {
+                implicitWidth: 28
+                implicitHeight: 28
+                text: "+"
+                font.pixelSize: 16
+                onClicked: sourceList.addMeasurement()
+                ToolTip.visible: hovered
+                ToolTip.delay: 600
+                ToolTip.text: qsTr("Add measurement")
+            }
+        }
     }
     clip: true
     delegate: Component {
@@ -122,7 +208,15 @@ ListView {
             property bool held: false
             property int swipeStart: 0
             property var source: model.source
+            readonly property string sectionName: model.section
             readonly property bool isCard: loaded.item && loaded.item.isCard === true
+            readonly property bool isRow: loaded.item && loaded.item.isRow === true
+            // cards and rows show clone/delete on hover only, at the size and offset they ask for
+            readonly property bool hoverActions: isCard || isRow
+            readonly property int actionSize: loaded.item && loaded.item.actionSize ? loaded.item.actionSize :
+                                                                                            (isCard ? 28 : 48)
+            readonly property int actionsTop: loaded.item && loaded.item.actionsTopMargin !== undefined ?
+                                                  loaded.item.actionsTopMargin : 0
 
             acceptedButtons: Qt.LeftButton | Qt.RightButton
 
@@ -215,6 +309,7 @@ ListView {
                     id: loaded
                     property var modelData: dragArea.source
                     property bool modelHighlight: index == sideList.currentIndex
+                    property bool modelHovered: dragArea.containsMouse
                     sourceComponent: {
                             switch(model.name) {
                                 case "Measurement": return measurementDelegate;
@@ -251,17 +346,20 @@ ListView {
                     font.family: "Osm"
                     text: "\uf24d"
                     anchors.right: spacer.left
+                    rightPadding: dragArea.isRow ? 0 : 4
+                    leftPadding: dragArea.isRow ? 0 : 4
                     anchors.top: parent.top
-                    anchors.topMargin: dragArea.isCard ? 9 : 0
-                    // Material defaults (48 px with 6 px insets) for the other source rows
-                    implicitHeight: dragArea.isCard ? 28 : 48
-                    topInset: dragArea.isCard ? 0 : 6
-                    bottomInset: dragArea.isCard ? 0 : 6
-                    opacity: dragArea.isCard && !dragArea.containsMouse ? 0 : 1
+                    anchors.topMargin: dragArea.isCard ? 9 : dragArea.actionsTop
+                    implicitHeight: dragArea.hoverActions ? dragArea.actionSize : 48
+                    implicitWidth: dragArea.hoverActions ? dragArea.actionSize : implicitContentWidth + leftPadding + rightPadding
+                    topInset: dragArea.hoverActions ? 0 : 6
+                    bottomInset: dragArea.hoverActions ? 0 : 6
+                    // Material's vertical padding leaves no room for the glyph in a 24 px row button
+                    topPadding: dragArea.isRow ? 0 : undefined
+                    bottomPadding: dragArea.isRow ? 0 : undefined
+                    opacity: dragArea.hoverActions && !dragArea.containsMouse ? 0 : 1
                     flat: true
-                    font.pixelSize: 14
-                    rightPadding: 4
-                    leftPadding: 4
+                    font.pixelSize: dragArea.isRow ? 12 : 14
                     visible: (dragArea.source && dragArea.source.data ? dragArea.source.data.cloneable : false)
                     onClicked: {
                         sources.cloneItem(dragArea.source);
@@ -278,7 +376,7 @@ ListView {
                         bottom: parent.bottom
                         right: deleteButton.left
                     }
-                    width: 6
+                    width: dragArea.isRow ? 2 : 6
                     color: "transparent"
                 }
 
@@ -289,16 +387,19 @@ ListView {
                     anchors.right: parent.right
                     anchors.rightMargin: loaded.item && loaded.item.actionsRightMargin ? loaded.item.actionsRightMargin : 0
                     anchors.top: parent.top
-                    anchors.topMargin: dragArea.isCard ? 9 : 0
-                    // Material defaults (48 px with 6 px insets) for the other source rows
-                    implicitHeight: dragArea.isCard ? 28 : 48
-                    topInset: dragArea.isCard ? 0 : 6
-                    bottomInset: dragArea.isCard ? 0 : 6
-                    opacity: dragArea.isCard && !dragArea.containsMouse ? 0 : 1
+                    anchors.topMargin: dragArea.isCard ? 9 : dragArea.actionsTop
+                    implicitHeight: dragArea.hoverActions ? dragArea.actionSize : 48
+                    implicitWidth: dragArea.hoverActions ? dragArea.actionSize : implicitContentWidth + leftPadding + rightPadding
+                    topInset: dragArea.hoverActions ? 0 : 6
+                    bottomInset: dragArea.hoverActions ? 0 : 6
+                    // Material's vertical padding leaves no room for the glyph in a 24 px row button
+                    topPadding: dragArea.isRow ? 0 : undefined
+                    bottomPadding: dragArea.isRow ? 0 : undefined
+                    opacity: dragArea.hoverActions && !dragArea.containsMouse ? 0 : 1
                     flat: true
-                    font.pixelSize: 14
-                    rightPadding: 4
-                    leftPadding: 4
+                    font.pixelSize: dragArea.isRow ? 12 : 14
+                    rightPadding: dragArea.isRow ? 0 : 4
+                    leftPadding: dragArea.isRow ? 0 : 4
                     onClicked: {
                         applicationWindow.dialog.accepted.connect(deleteModel);
                         applicationWindow.dialog.rejected.connect(freeDialog);
@@ -342,9 +443,13 @@ ListView {
                     if (dragArea.source.objectName === "Group") {
                         return;
                     }
+                    // rows only move within their section; sections follow the source type
+                    if (!drag.source || drag.source.sectionName !== dragArea.sectionName) {
+                        return;
+                    }
                     sources.move(
-                            drag.source.DelegateModel.itemsIndex,
-                               dragArea.DelegateModel.itemsIndex)
+                            sourceModel.listIndex(drag.source.DelegateModel.itemsIndex),
+                            sourceModel.listIndex(dragArea.DelegateModel.itemsIndex))
                 }
                 onDropped: {
                     if (dragArea.source.objectName === "Group") {
@@ -361,15 +466,28 @@ ListView {
         }
     }
 
+    Label {
+        visible: sideList.emptyText.length > 0 && sideList.count === 0
+        width: sideList.width
+        topPadding: 8
+        leftPadding: 4
+        rightPadding: 4
+        wrapMode: Text.WordWrap
+        text: sideList.emptyText
+        color: Theme.textFaint
+        font.pixelSize: Theme.fontSizeSmall
+    }
+
     ScrollIndicator.vertical: ScrollIndicator {}
-    onCurrentIndexChanged: sources.selectedIndex = currentIndex
+    onCurrentIndexChanged: sources.selectedIndex = sourceModel.listIndex(currentIndex)
     currentIndex: -1
     highlight: Rectangle {
         z: 2
         border.color: sources.highlightColor
         border.width: 0.5
-        // cards draw their own selection border
-        visible: sources.selectedIndex >= 0 && !(sideList.currentItem && sideList.currentItem.isCard)
+        // cards and rows draw their own selection
+        visible: sources.selectedIndex >= 0 &&
+                 !(sideList.currentItem && (sideList.currentItem.isCard || sideList.currentItem.isRow))
         color: "transparent"
     }
 
@@ -381,7 +499,7 @@ ListView {
     Connections {
         target: sources ? sources : fakeTraget
         function onSelectedChanged() {
-            sideList.currentIndex = sources.selectedIndex;
+            sideList.currentIndex = sourceModel.rowOf(sources.selectedIndex);
         }
     }
 

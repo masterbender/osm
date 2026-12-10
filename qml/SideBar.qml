@@ -71,24 +71,6 @@ Item {
         anchors.rightMargin: 13
         spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            SectionLabel {
-                Layout.fillWidth: true
-                text: qsTr("Sources · %1").arg(sourceList.count)
-            }
-            PanelButton {
-                implicitWidth: 28
-                implicitHeight: 28
-                text: "+"
-                font.pixelSize: 16
-                onClicked: addMenu.popup()
-                ToolTip.visible: hovered
-                ToolTip.delay: 600
-                ToolTip.text: qsTr("Add source")
-            }
-        }
-
         TargetTrace {
             visible: targetTraceModel.show
         }
@@ -114,32 +96,56 @@ Item {
                 property alias sources : sourcesLayout.sources
                 spacing: 0
 
+                // header of an opened group or equalizer: back, name, source count.
+                // Click opens its settings; dropping a source here moves it out of the group.
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 50
+                    Layout.preferredHeight: 40
+                    Layout.bottomMargin: 8
                     visible: sideList.depth > 1
-                    color: "transparent"
-                    border.color: group && group.data ? group.data.color : "transparent"
+                    radius: Theme.radius
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: group && group.data ? group.data.color : Theme.border
 
                     RowLayout {
-                        height: 50
-                        width: parent.width
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 10
+                        spacing: 8
 
-                        Label {
-                            Layout.preferredWidth: 28+16
-                            font.family: "Osm"
-                            text: "\ue80A"
-                            horizontalAlignment: Qt.AlignHCenter
+                        PanelButton {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            text: "‹"
+                            font.pixelSize: 16
+                            onClicked: sideList.pop()
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: qsTr("Back to all sources")
+                        }
+
+                        Rectangle {
+                            width: 10; height: 10; radius: 3
+                            color: group && group.data ? group.data.color : "transparent"
                         }
 
                         Label {
                             Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
                             text: group && group.data ? group.data.name : ""
-                            font.bold: true
+                            elide: Text.ElideRight
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            color: Theme.text
                         }
 
+                        Label {
+                            text: group && group.data && group.data.sourceList ? group.data.sourceList.count : ""
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.textFaint
+                        }
                     }
+
                     TapHandler {
                         onDoubleTapped: sideList.pop();
                         onTapped: {
@@ -179,6 +185,10 @@ Item {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     sources: group ? group.data.sourceList : sourceList
+                    showAdd: !group
+                    emptyText: !group || !group.data ? "" :
+                               group.data.objectName === "Equalizer" ? qsTr("No bands yet. Set the number of bands in the equalizer's settings.") :
+                               qsTr("No sources here yet. To add one, drag it onto this group in the full list.")
                 }
             }
         }

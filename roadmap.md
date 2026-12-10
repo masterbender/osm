@@ -49,13 +49,14 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Measurement cards: colour, name, eye toggle, channels, delay, M/R levels, mode/averaging chip
 - ✅ Selected card draws a border in its own colour
 - ✅ Clone/delete appear on hover
-- ✅ "Sources · N" header with "+" menu; dashed "+ Add source · group · math" button
+- ✅ "Live measurements" header with "+" (new measurement); dashed "+ Add source · group · math" button opens the menu for every source type
 - ✅ Generator, plot count and About/Remote moved out of the sidebar. Their shortcuts (Ctrl+G, Ctrl+1–4) still work.
 - ⬜ Coherence chip ("coh 94%"). Needs an average-coherence value from `Measurement`. 🔧
-- ⬜ Show real channel names ("In 3") from the device instead of numbers; show "Loop" for the loopback channel
-- ⬜ Restyle the rows for stored traces, math sources, filters, EQ, windowing, groups and remote items
-- ⬜ Separate "Live measurements" and "Stored" sections, keeping drag-to-reorder and grouping
-- ⬜ Group drill-down header in the new style
+- ✅ Channel names from the device ("In 3", or the driver's own name), "Loop" for the loopback channel, on the cards and in the inspector (`workspace/Channels.js`). A channel the current device doesn't have shows in amber on the card.
+- ✅ Compact rows for stored traces, math, filters, EQ, windowing, standard lines, groups and remote items (`workspace/SourceRow.qml`): colour line (click to show/hide), name, a short detail (corner frequency, band count, phon, host…), clone/delete on hover, › to open groups and equalizers
+- ✅ Sections: Live measurements · Math & filters · Groups · Stored, with counts. The sections are a view (`SourceModel.sectioned`): the list's own order, used for plotting and saving, is unchanged. Drag-to-reorder works within a section; dropping on a group row still moves a source into the group.
+- ✅ Group drill-down header: back button, colour, name, source count; click for settings, drop a source on it to move it out. Empty groups and equalizers show a hint.
+- ⬜ "Open library" link next to "Stored" (depends on phase 6)
 
 ### Plot area
 - ✅ Plots inset on the page background
@@ -198,4 +199,6 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 - Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.
 - Panels moved into the inspector one at a time. The old `*Properties.qml` files stay until the new panels have had some real use.
 - The setup wizard adds measurements to the current project; it never removes sources.
+- Stored rows don't show the "stored at" time from the design: automatic snapshot names already end in "@ HH:mm", and the time keeps them unique.
+- Sidebar sections are fixed by source type. A source can't be dragged into another section.
 - "Add group" moves the selected source into the new group (existing app behavior). Testing must clear the selection first: an automated test once deleted a stored trace this way. It was recovered from the autosave.

@@ -25,6 +25,7 @@ import Measurement 1.0
 import Audio 1.0
 import Theme 1.0
 import "qrc:/elements"
+import "qrc:/workspace/Channels.js" as Channels
 
 /**
  * Vertical properties panel for a measurement (replaces source/MeasurementProperties.qml
@@ -475,8 +476,7 @@ Flickable {
     }
 
     function updateChannels() {
-        var channelNames = deviceModel.channelNames(deviceSelect.currentIndex);
-        channelNames.push("Loop");
+        var channelNames = Channels.list(deviceModel.channelNames(deviceSelect.currentIndex));
         measurementChannel.model = channelNames;
         referenceChannel.model = channelNames;
         syncChannels();

@@ -15,56 +15,14 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 2.1
-import QtQuick.Layouts 1.3
-import "qrc:/"
+import QtQuick 2.15
+import "qrc:/workspace"
 
-Item {
-    property var dataModel;
-    property var dataModelData : dataModel.data
-    property bool chartable : true;
-    property bool highlight : false;
-    property string propertiesQml: "qrc:/source/StandardLineProperties.qml"
-    height: 50
-    width: parent.width
-
-    RowLayout {
-        width: parent.width
-
-        MulticolorCheckBox {
-            id: checkbox
-            Layout.alignment: Qt.AlignVCenter
-
-            checkedColor: (dataModel ? dataModelData.color : "")
-
-            onCheckStateChanged: {
-                dataModelData.active = checked
-            }
-            Component.onCompleted: {
-                checked = dataModelData.active
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-                font.bold: highlight
-                text:  (dataModel ? dataModelData.name : "")
-            }
-
-        }
-
-        Connections {
-            target: dataModelData
-            function onColorChanged() {
-                checkbox.checkedColor = dataModelData.color;
-            }
-            function onActiveChanged() {
-                checkbox.checked = dataModelData.active;
-            }
-        }
-    }
+/// Standard line (e.g. equal-loudness contour).
+SourceRow {
+    propertiesQml: "qrc:/source/StandardLineProperties.qml"
+    // equal-loudness contours show their level; other modes are already in the name
+    detail: !dataModelData ? "" :
+            dataModelData.mode === 0 ? qsTr("%1 phon").arg(Math.round(dataModelData.loudness)) :
+            dataModelData.modes ? dataModelData.modes[dataModelData.mode] : ""
 }

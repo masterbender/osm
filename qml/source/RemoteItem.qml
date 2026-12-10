@@ -15,118 +15,54 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 2.1
-import QtQuick.Layouts 1.3
-import QtQuick.Controls.Material 2.2
-import "qrc:/"
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import Theme 1.0
+import "qrc:/workspace"
 
-Item {
+/// Source shared by another Open Sound Meter: connection state, host and a refresh button.
+SourceRow {
     id: item
-    property var dataModel;
-    property var dataModelData : dataModel.data
-    property bool chartable : true;
-    property bool highlight : false;
-    property string propertiesQml: "qrc:/source/RemoteItemProperties.qml"
-    height: 50
-    width: parent.width
+    propertiesQml: "qrc:/source/RemoteItemProperties.qml"
+    detail: dataModelData ? "@" + dataModelData.host : ""
 
-    RowLayout {
-        width: parent.width
-
-        MulticolorCheckBox {
-            id: checkbox
-            Layout.alignment: Qt.AlignVCenter
-
-            checkedColor: (dataModel && dataModelData ? dataModelData.color : "")
-
-            onCheckStateChanged: {
-                dataModelData.active = checked
-            }
-            Component.onCompleted: {
-                checked = dataModelData.active
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-
-            Label {
-                Layout.fillWidth: true
-                font.bold: highlight
-                text:  (dataModel && dataModelData ? dataModelData.name : "")
-            }
-
-            RowLayout {
-                Rectangle {
-                    id: indicator
-                    width: 7
-                    height: width
-                    radius: width /2
-                    color: updateColor()
-                    function updateColor() {
-                        if (dataModel && dataModelData) {
-                            switch(dataModelData.state) {
-                                case 1:
-                                    return Material.color(Material.Orange);
-                                case 2:
-                                    return Material.color(Material.Green);
-                            }
-                        }
-                        //error or unknown state
-                        return Material.color(Material.Red);
-                    }
-                    Connections {
-                        target: dataModelData
-                        function onStateChanged() {
-                            color = indicator.updateColor();
-                        }
-                    }
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    font.bold: highlight
-                    font.pixelSize: 10
-                    text:  (dataModel && dataModelData ? "@" + dataModelData.host : "")
-                }
-            }
-        }
-
-        Connections {
-            target: dataModelData
-            function onColorChanged() {
-                checkbox.checkedColor = dataModelData.color;
-            }
-            function onActiveChanged() {
-                checkbox.checked = dataModelData.active;
-            }
-        }
+    Rectangle {
+        width: 7
+        height: 7
+        radius: 3.5
+        // 1: waiting for data, 2: up to date, anything else: error or unknown
+        color: !item.dataModelData ? Theme.danger :
+               item.dataModelData.state === 2 ? Theme.ok :
+               item.dataModelData.state === 1 ? Theme.warn : Theme.danger
     }
 
-    Button {
-        anchors.right: parent.right
-        anchors.top: parent.top
-
-        font.family: "Osm"
-        font.bold: false
-        text: "\ue808"
-
-        font.pixelSize: 12
-        rightPadding: 31
-        leftPadding: 4
-
-        background: Rectangle {
-            color: "transparent"
-        }
-
+    AbstractButton {
+        id: refresh
+        implicitWidth: 22
+        implicitHeight: 22
+        hoverEnabled: true
+        onClicked: if (item.dataModelData) item.dataModelData.refresh()
         ToolTip.visible: hovered
-        ToolTip.text: qsTr("refresh data")
-
-        onClicked: dataModelData.refresh();
+        ToolTip.delay: 600
+        ToolTip.text: qsTr("Refresh data")
+        background: Rectangle {
+            radius: Theme.radiusSmall
+            color: refresh.hovered ? Theme.selected : "transparent"
+        }
+        contentItem: Label {
+            text: "\ue808"
+            font.family: "Osm"
+            font.pixelSize: 11
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Theme.textMuted
+        }
     }
 
     Component.onCompleted: {
+        if (!dataModelData) {
+            return;
+        }
         if (dataModelData.objectName === "RemoteMeasurement") {
             propertiesQml = "qrc:/source/MeasurementProperties.qml";
         } else if (dataModelData.objectName === "RemoteStored") {
