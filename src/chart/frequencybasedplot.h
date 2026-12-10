@@ -44,6 +44,13 @@ public:
     float coherenceThreshold() const noexcept;
     void setCoherenceThreshold(float coherenceThreshold) noexcept;
 
+    /**
+     * Values of the source at the frequency, as this plot draws them: the bins are averaged
+     * per 1/pointsPerOctave band and splined, like the series renderers do.
+     * Returns {valid, magnitude (dB), phase (degrees, -180…180), coherence (0…1)}.
+     */
+    Q_INVOKABLE QVariantMap readout(const Shared::Source &source, qreal frequency) const;
+
 signals:
     void pointsPerOctaveChanged(unsigned int);
     void coherenceChanged(bool);

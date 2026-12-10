@@ -380,7 +380,7 @@ Item {
             yBottom: cursorY + applicationAppearance.cursorOffset + cursor.height / 2
             x: xRight < parent.width  - width  - 50 ? xRight : xLeft
             y: yTop   < 2 * height ? yBottom : yTop + 30 + height / 2 > parent.height ? yTop - height : yTop
-            visible: chart.plot && opener.containsMouse
+            visible: chart.plot && opener.containsMouse && !readout.supported
 
             Label {
                 id: cursorText
@@ -422,6 +422,18 @@ Item {
                 }
             }
         }
+        // Magnitude, Phase and Coherence get the readout card instead of the x/y label
+        Workspace.CursorReadout {
+            id: readout
+            readonly property bool supported: ["Magnitude", "Phase", "Coherence"].indexOf(chart.type) >= 0
+            readonly property int gap: 12
+            plot: supported ? chart.plot : null
+            hovered: supported && opener.containsMouse
+            cursorX: cursor.cursorX
+            x: cursorX + gap + width < parent.width - 8 ? cursorX + gap : cursorX - gap - width
+            y: 10
+        }
+
         Loader {
             id: helper;
             anchors.fill: parent

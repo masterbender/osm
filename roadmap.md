@@ -62,7 +62,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Plots inset on the page background
 - ✅ Plot header strip (`workspace/PlotHeader.qml`): the title is the plot-type selector (replaces the corner dropdown); a short description (e.g. "coherence-weighted", "dBFS", the selected source for Impulse/Step); chips for resolution ("1/12 oct"), y range ("+18 … −18 dB", "±180°") and the target curve on Magnitude/Spectrum. Chips open the plot or target settings in the inspector.
 - ⬜ Impulse header: "peak at … ms · reflection …" readout from the design. Needs peak and reflection detection. 🔧
-- ⬜ Cursor readout card (frequency, magnitude, phase, coherence)
+- ✅ Cursor readout card on Magnitude, Phase and Coherence (`workspace/CursorReadout.qml`): frequency, then magnitude, phase and coherence of the selected source (or the first visible one) at the cursor. `FrequencyBasedPlot::readout()` evaluates the same band splines the renderers draw, so the numbers match the curve. The other plots keep the x/y label.
 - ⬜ Rounded plot cards with spacing instead of SplitView handles
 
 ### Inspector

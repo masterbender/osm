@@ -88,6 +88,7 @@
         <file alias="workspace/PanelTitle.qml">qml/workspace/PanelTitle.qml</file>
         <file alias="workspace/SourceTitle.qml">qml/workspace/SourceTitle.qml</file>
         <file alias="workspace/SourceRow.qml">qml/workspace/SourceRow.qml</file>
+        <file alias="workspace/CursorReadout.qml">qml/workspace/CursorReadout.qml</file>
         <file alias="workspace/Channels.js">qml/workspace/Channels.js</file>
         <file alias="workspace/PlotAxesSection.qml">qml/workspace/PlotAxesSection.qml</file>
         <file alias="workspace/PlotOutputSection.qml">qml/workspace/PlotOutputSection.qml</file>
