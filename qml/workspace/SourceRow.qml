@@ -38,6 +38,9 @@ Item {
     property string icon: ""            // glyph from the "Osm" icon font, shown before the name
     property string detail: ""          // short muted text after the name
     property bool drillable: false      // shows › to open the item's own source list
+    property string title: dataModelData ? dataModelData.name : ""
+    /// keep room on hover for the clone and delete buttons SourceLayout overlays
+    property bool reserveActions: true
     default property alias trailing: trailingRow.data
 
     readonly property bool isRow: true
@@ -63,8 +66,8 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: 2
             // leave room for the hover buttons (clone, delete) and the › button
-            anchors.rightMargin: row.hovered ? row.actionsRightMargin + 2 * row.actionSize + 10 :
-                                               (row.drillable ? 30 : 8)
+            anchors.rightMargin: row.hovered && row.reserveActions ? row.actionsRightMargin + 2 * row.actionSize + 10 :
+                                                                     (row.drillable ? 30 : 8)
             spacing: 6
 
             AbstractButton {
@@ -101,7 +104,7 @@ Item {
 
             Label {
                 Layout.fillWidth: true
-                text: row.dataModelData ? row.dataModelData.name : ""
+                text: row.title
                 elide: Text.ElideRight
                 font.pixelSize: Theme.fontSize
                 color: row.shown ? Theme.text : Theme.textMuted
@@ -109,7 +112,7 @@ Item {
 
             Label {
                 // hidden when the name already says it (auto-named sources)
-                visible: row.detail.length > 0 && !(row.dataModelData && String(row.dataModelData.name).indexOf(row.detail) >= 0)
+                visible: row.detail.length > 0 && String(row.title).indexOf(row.detail) < 0
                 Layout.maximumWidth: row.width * 0.45
                 text: row.detail
                 elide: Text.ElideRight
@@ -120,7 +123,7 @@ Item {
             RowLayout {
                 id: trailingRow
                 spacing: 3
-                visible: children.length > 0 && !row.hovered
+                visible: children.length > 0 && !(row.hovered && row.reserveActions)
             }
         }
 

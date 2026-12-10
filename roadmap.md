@@ -57,6 +57,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Sections: Live measurements · Math & filters · Groups · Stored, with counts. The sections are a view (`SourceModel.sectioned`): the list's own order, used for plotting and saving, is unchanged. Drag-to-reorder works within a section; dropping on a group row still moves a source into the group.
 - ✅ Group drill-down header: back button, colour, name, source count; click for settings, drop a source on it to move it out. Empty groups and equalizers show a hint.
 - ⬜ "Open library" link next to "Stored" (depends on phase 6)
+- ✅ Target curve row (`TargetTrace.qml`) in the source-row style under a "Target" heading, below the source list: the colour line shows or hides the curve, the detail is the preset, a click opens its settings and the row is highlighted while they are open. Replaces the Material colour checkbox (`MulticolorCheckBox.qml`, removed).
 
 ### Plot area
 - ✅ Plots inset on the page background

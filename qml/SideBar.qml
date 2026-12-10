@@ -71,10 +71,6 @@ Item {
         anchors.rightMargin: 13
         spacing: 10
 
-        TargetTrace {
-            visible: targetTraceModel.show
-        }
-
         StackView {
             id: sideList
             Layout.fillHeight: true
@@ -222,6 +218,11 @@ Item {
                     }
                 }
             }
+        }
+
+        TargetTrace {
+            Layout.fillWidth: true
+            visible: targetTraceModel.show
         }
 
         PanelButton {

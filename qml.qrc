@@ -8,7 +8,6 @@
         <file alias="SideBar.qml">qml/SideBar.qml</file>
         <file alias="PanelOpener.qml">qml/PanelOpener.qml</file>
         <file alias="PropertiesOpener.qml">qml/PropertiesOpener.qml</file>
-        <file alias="MulticolorCheckBox.qml">qml/MulticolorCheckBox.qml</file>
         <file alias="source/Stored.qml">qml/source/Stored.qml</file>
         <file alias="Meter.qml">qml/Meter.qml</file>
         <file alias="About.qml">qml/About.qml</file>
