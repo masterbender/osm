@@ -22,7 +22,8 @@ import Audio 1.0
 import Theme 1.0
 
 /**
- * Footer: audio device and format of the focused measurement, source count, remote state.
+ * Footer: audio device, format, buffer and dropouts of the focused measurement, source count,
+ * CPU load, remote state.
  */
 Rectangle {
     id: statusBar
@@ -50,6 +51,13 @@ Rectangle {
                           deviceModel.indexOf(statusBar.measurement.deviceId) : -1
     }
 
+    CpuLoad { id: cpuLoad }
+
+    // local measurements only: remote items don't report their audio stream
+    readonly property int bufferFrames: measurement && measurement.bufferFrames !== undefined ? measurement.bufferFrames : 0
+    readonly property bool tracksDropouts: measurement && measurement.tracksDropouts ? true : false
+    readonly property int dropouts: measurement && measurement.dropouts !== undefined ? measurement.dropouts : 0
+
     component StatusText: Label {
         font.family: Theme.monoFamily
         font.pixelSize: 12
@@ -74,6 +82,25 @@ Rectangle {
             text: statusBar.measurement ? Number(statusBar.measurement.sampleRate / 1000).toLocaleString(Qt.locale(), 'f', 1) + " kHz" : ""
         }
         StatusText {
+            visible: statusBar.bufferFrames > 0
+            text: qsTr("buffer %1").arg(statusBar.bufferFrames)
+            ToolTip.visible: bufferHover.hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("%1 samples per audio buffer (%2 ms), set by the audio system")
+                          .arg(statusBar.bufferFrames)
+                          .arg(Number(1000 * statusBar.bufferFrames / Math.max(1, statusBar.measurement ? statusBar.measurement.sampleRate : 0)).toLocaleString(Qt.locale(), 'f', 0))
+            HoverHandler { id: bufferHover }
+        }
+        StatusText {
+            visible: statusBar.tracksDropouts
+            text: statusBar.dropouts === 1 ? qsTr("1 dropout") : qsTr("%1 dropouts").arg(statusBar.dropouts)
+            color: statusBar.dropouts > 0 ? Theme.warn : Theme.textFaint
+            ToolTip.visible: dropoutHover.hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("Gaps in the input since it was opened: audio the device lost, or that the analysis couldn't keep up with. Reopening the input resets the count.")
+            HoverHandler { id: dropoutHover }
+        }
+        StatusText {
             visible: statusBar.measurement && statusBar.measurement.error ? true : false
             text: qsTr("device busy or not supported")
             color: Theme.danger
@@ -83,6 +110,15 @@ Rectangle {
         }
 
         Item { Layout.fillWidth: true }
+
+        StatusText {
+            text: qsTr("CPU %1%").arg(Math.round(cpuLoad.load))
+            color: cpuLoad.load >= 80 ? Theme.warn : Theme.textFaint
+            ToolTip.visible: cpuHover.hovered
+            ToolTip.delay: 600
+            ToolTip.text: qsTr("CPU used by Open Sound Meter over the last second, as a share of all %1 cores").arg(cpuLoad.cores)
+            HoverHandler { id: cpuHover }
+        }
 
         StatusText {
             id: remoteLabel

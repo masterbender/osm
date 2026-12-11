@@ -199,6 +199,7 @@ Stream *ASIOPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction &mode
 
     Format streamFormat = deviceFormat(id, mode);
     auto *stream  = new Stream(streamFormat);
+    stream->setBufferFrames(static_cast<unsigned int>(m_bufferSize));
     stream->moveToThread(&m_workingThread);
 
     connect(stream, &Stream::closeMe, this, [endpoint]() {

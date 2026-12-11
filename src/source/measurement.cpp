@@ -545,6 +545,11 @@ void Measurement::writeData(const char *data, qint64 len)
         offset += 4;
     }
 
+    // the analysis didn't read the buffer in time: older samples were overwritten
+    if (m_data.collected() > m_data.size() && !m_overflowing) {
+        m_overflowing = true;
+        ++m_overruns;
+    }
 }
 void Measurement::transform()
 {
@@ -582,6 +587,7 @@ void Measurement::transform()
         m_delayFinderCounter = 0;
         finderUpdated = true;
     }
+    m_overflowing = false;
     averaging();
     if (finderUpdated) {
         trackDelayStep();
@@ -594,9 +600,20 @@ void Measurement::transform()
     auto oldCoherence = percent();
     updateCoherenceAverage();
     bool coherenceChanged = (percent() != oldCoherence);
+
+    auto dropouts = m_overruns;
+    {
+        std::lock_guard<std::mutex> guard(m_streamMutex);
+        dropouts += (m_audioStream ? m_audioStream->dropouts() : 0);
+    }
+    bool dropoutsChanged = (dropouts != m_dropouts);
+    m_dropouts = dropouts;
     unlock();
     if (coherenceChanged) {
         emit coherenceAverageChanged();
+    }
+    if (dropoutsChanged) {
+        emit this->dropoutsChanged();
     }
     emit readyRead();
     emit levelChanged();
@@ -794,6 +811,18 @@ void Measurement::setTrackDelay(bool track)
         m_trackHoldoff = 0;
     }
     emit trackDelayChanged(track);
+}
+unsigned int Measurement::bufferFrames() const noexcept
+{
+    return m_bufferFrames;
+}
+bool Measurement::tracksDropouts() const noexcept
+{
+    return m_tracksDropouts;
+}
+unsigned int Measurement::dropouts() const noexcept
+{
+    return m_dropouts;
 }
 float Measurement::coherenceAverage() const noexcept
 {
@@ -997,12 +1026,27 @@ void Measurement::applyCalibration()
 }
 void Measurement::updateAudio()
 {
-    if (m_audioStream) {
-        m_input.close();
-        m_audioStream->disconnect(this);
-        m_audioStream->close();
+    audio::Stream *stream;
+    {
+        // transform() reads the stream's dropout count: clear the pointer before it is deleted
+        std::lock_guard<std::mutex> guard(m_streamMutex);
+        stream = m_audioStream;
+        m_audioStream = nullptr;
     }
-    m_audioStream = nullptr;
+    if (stream) {
+        m_input.close();
+        stream->disconnect(this);
+        stream->close();
+    }
+    m_bufferFrames = 0;
+    m_tracksDropouts = false;
+    // no lock: setActive() calls this with the data locked, and no audio arrives now
+    m_overruns = 0;
+    m_overflowing = false;
+    if (m_dropouts != 0) {
+        m_dropouts = 0;
+        emit dropoutsChanged();
+    }
     if (active()) {
         std::async([this]() {
             audio::Format format = audio::Client::getInstance()->deviceInputFormat(m_deviceId);
@@ -1010,12 +1054,18 @@ void Measurement::updateAudio()
             m_input.setCallback([this](const char *buffer, qint64 size) {
                 writeData(buffer, size);
             });
-            m_audioStream = audio::Client::getInstance()->openInput(m_deviceId, &m_input, format);
-            if (!m_audioStream) {
+            auto stream = audio::Client::getInstance()->openInput(m_deviceId, &m_input, format);
+            if (!stream) {
                 setError();
                 return;
             }
-            connect(m_audioStream, &audio::Stream::sampleRateChanged, this, &Measurement::onSampleRateChanged);
+            {
+                std::lock_guard<std::mutex> guard(m_streamMutex);
+                m_audioStream = stream;
+            }
+            connect(stream, &audio::Stream::sampleRateChanged, this, &Measurement::onSampleRateChanged);
+            m_bufferFrames = stream->bufferFrames();
+            m_tracksDropouts = stream->tracksDropouts();
             emit audioFormatChanged();
         });
     }

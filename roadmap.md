@@ -77,7 +77,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 ### Status bar
 - ✅ Input device and sample rate of the selected (or first) measurement; device errors in red
 - ✅ Source count, remote on/off (click for settings), version
-- ⬜ Buffer size, CPU load, dropout count. Not tracked by the audio layer yet. 🔧
+- ✅ Buffer size, CPU load, dropout count. `audio::Stream` now carries `bufferFrames` and a dropout counter that the plugins fill: CoreAudio (input: a jump in the buffers' sample time), WASAPI (input: `AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY`, ignoring the first packet) and ALSA (`EPIPE` xruns). ASIO reports the buffer size only, so the dropout count is hidden there. `Measurement` adds the times its input buffer overflowed because the analysis fell behind; the count restarts when the input reopens. CPU is the process's CPU time over the last second as a share of all cores (`CpuLoad`, `getrusage` / `GetProcessTimes`), amber from 80 %. The WASAPI, ALSA and ASIO changes are compiled only on their platforms and not yet built.
 - ⬜ Number of connected remote clients 🔧
 
 ---

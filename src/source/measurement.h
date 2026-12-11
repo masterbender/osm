@@ -86,6 +86,11 @@ class Measurement : public Abstract::Source, public Meta::Measurement
     Q_PROPERTY(Meta::Measurement::InputFilter inputFilter READ inputFilter WRITE setInputFilter NOTIFY inputFilterChanged)
     Q_PROPERTY(bool trackDelay READ trackDelay WRITE setTrackDelay NOTIFY trackDelayChanged REVISION NO_API_REVISION)
 
+    //audio stream state, for the status bar
+    Q_PROPERTY(unsigned int bufferFrames READ bufferFrames NOTIFY audioFormatChanged REVISION NO_API_REVISION)
+    Q_PROPERTY(bool tracksDropouts READ tracksDropouts NOTIFY audioFormatChanged REVISION NO_API_REVISION)
+    Q_PROPERTY(unsigned int dropouts READ dropouts NOTIFY dropoutsChanged REVISION NO_API_REVISION)
+
     //coherence averaged over 20 Hz – 20 kHz, each octave counting the same (0…1)
     Q_PROPERTY(float coherenceAverage READ coherenceAverage NOTIFY coherenceAverageChanged REVISION NO_API_REVISION)
 
@@ -124,6 +129,9 @@ public:
     bool trackDelay() const noexcept;
     void setTrackDelay(bool track);
 
+    unsigned int bufferFrames() const noexcept;
+    bool tracksDropouts() const noexcept;
+    unsigned int dropouts() const noexcept;
     float coherenceAverage() const noexcept;
 
     bool calibration() const noexcept;
@@ -163,6 +171,7 @@ private:
 
     audio::DeviceInfo::Id m_deviceId;
     audio::Stream *m_audioStream;
+    std::mutex m_streamMutex;   // guards m_audioStream for transform(); writeData() checks it unguarded, as before
 
     Settings *m_settings;
     Mode m_currentMode;
@@ -178,6 +187,13 @@ private:
     bool m_error;
     std::atomic<bool>       m_onReset;
 
+    std::atomic<unsigned int> m_bufferFrames {0};
+    std::atomic<bool> m_tracksDropouts {false};
+    // gaps reported by the audio stream, plus times the analysis fell so far behind
+    // that the input buffer overflowed
+    std::atomic<unsigned int> m_dropouts {0};
+    unsigned int m_overruns = 0;
+    bool m_overflowing = false;
     std::atomic<float> m_coherenceAverage {NAN};
     void updateCoherenceAverage();
 
@@ -227,6 +243,7 @@ signals:
     void referenceLevelChanged();
     void estimatedChanged();
     void trackDelayChanged(bool);
+    void dropoutsChanged();
     void coherenceAverageChanged();
     void errorChanged(bool);
     void calibrationChanged(bool);

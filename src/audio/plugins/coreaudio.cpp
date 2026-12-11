@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "coreaudio.h"
+#include <cmath>
 #include <cstdlib>
 #include <AudioToolbox/AudioToolbox.h>
 #include <QtCore>
@@ -250,13 +251,33 @@ Stream *CoreaudioPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction 
     streamFormat.mBytesPerFrame       = streamFormat.mChannelsPerFrame * streamFormat.mBitsPerChannel / 8;
     streamFormat.mFramesPerPacket     = 1;
     streamFormat.mBytesPerPacket      = streamFormat.mBytesPerFrame;
-    auto bufferSize             = streamFormat.mChannelsPerFrame * 8192 * sizeof(float);
+    const UInt32 bufferFrames   = 8192;
+    auto bufferSize             = streamFormat.mChannelsPerFrame * bufferFrames * sizeof(float);
 
     AudioQueueRef queue;
     AudioQueueBufferRef buffers[3];
 
+    // Passed to the callbacks. The input callback compares each buffer's sample time with
+    // the end of the previous one: a jump means audio was lost (no free buffer in time).
+    struct Context {
+        QIODevice *endpoint;
+        Stream *stream;
+        UInt32 bytesPerFrame;
+        Float64 nextSampleTime;
+    };
+    auto stream = new Stream(format);
+    stream->setDepth(std::size(buffers));
+    stream->setBufferFrames(bufferFrames);
+    stream->setTracksDropouts(mode == Input);   // output callbacks carry no timestamp
+    auto context = new Context{endpoint, stream, streamFormat.mBytesPerFrame, -1};
+    auto fail = [stream, context]() -> Stream * {
+        delete stream;
+        delete context;
+        return nullptr;
+    };
+
     auto outputCallback = [](void *inUserData, AudioQueueRef queue, AudioQueueBufferRef inBuffer) -> void {
-        auto endpoint = reinterpret_cast<QIODevice *>(inUserData);
+        auto endpoint = reinterpret_cast<Context *>(inUserData)->endpoint;
         if (endpoint && endpoint->isReadable())
         {
             endpoint->read(reinterpret_cast<char *>(inBuffer->mAudioData), inBuffer->mAudioDataByteSize);
@@ -265,11 +286,19 @@ Stream *CoreaudioPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction 
     };
 
     auto inputCallback = [](void *inUserData, AudioQueueRef queue, AudioQueueBufferRef inBuffer,
-    const AudioTimeStamp *, UInt32, const AudioStreamPacketDescription *) -> void {
+    const AudioTimeStamp *inStartTime, UInt32, const AudioStreamPacketDescription *) -> void {
 
-        auto endpoint = reinterpret_cast<QIODevice *>(inUserData);
+        auto context = reinterpret_cast<Context *>(inUserData);
+        auto endpoint = context->endpoint;
         if (endpoint && endpoint->isWritable())
         {
+            if (inStartTime && (inStartTime->mFlags & kAudioTimeStampSampleTimeValid)) {
+                if (context->nextSampleTime >= 0 && std::abs(inStartTime->mSampleTime - context->nextSampleTime) >= 1) {
+                    context->stream->addDropout();
+                }
+                context->nextSampleTime = inStartTime->mSampleTime
+                                          + inBuffer->mAudioDataByteSize / context->bytesPerFrame;
+            }
             endpoint->write(reinterpret_cast<char *>(inBuffer->mAudioData), inBuffer->mAudioDataByteSize);
             checkStatus(AudioQueueEnqueueBuffer(queue, inBuffer, 0, NULL), "AudioQueueEnqueueBuffer", {noErr, kAudioQueueErr_EnqueueDuringReset});
         }
@@ -280,8 +309,8 @@ Stream *CoreaudioPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction 
         if (endpoint->openMode() == QIODevice::NotOpen) {
             endpoint->open(QIODevice::ReadOnly);
         }
-        checkCall(AudioQueueNewOutput(&streamFormat, outputCallback, endpoint, NULL, NULL, 0, &queue),
-                  nullptr,
+        checkCall(AudioQueueNewOutput(&streamFormat, outputCallback, context, NULL, NULL, 0, &queue),
+                  fail(),
                   "AudioQueueNewOutput");
         break;
     }
@@ -289,8 +318,8 @@ Stream *CoreaudioPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction 
         if (endpoint->openMode() == QIODevice::NotOpen) {
             endpoint->open(QIODevice::WriteOnly);
         }
-        checkCall(AudioQueueNewInput(&streamFormat, inputCallback, endpoint, NULL, NULL, 0, &queue),
-                  nullptr,
+        checkCall(AudioQueueNewInput(&streamFormat, inputCallback, context, NULL, NULL, 0, &queue),
+                  fail(),
                   "AudioQueueNewInput");
         break;
     }
@@ -308,41 +337,41 @@ Stream *CoreaudioPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction 
                 "kAudioDevicePropertyDeviceUID"
             )) {
         AudioQueueDispose(queue, true);
-        return nullptr;
+        return fail();
     }
 
     AudioQueueSetProperty(queue, kAudioQueueProperty_CurrentDevice, &deviceUID, sizeof(deviceUID));
     CFRelease(deviceUID);
 
     for (int i = 0; i < 3; i++) {
-        checkCall(AudioQueueAllocateBuffer(queue, bufferSize, &buffers[i]),
-                  nullptr,
-                  "AudioQueueAllocateBuffer");
+        if (!checkStatus(AudioQueueAllocateBuffer(queue, bufferSize, &buffers[i]), "AudioQueueAllocateBuffer")) {
+            AudioQueueDispose(queue, true);
+            return fail();
+        }
         buffers[i]->mAudioDataByteSize = bufferSize;
         switch (mode) {
 
         case Output:
-            outputCallback(endpoint, queue, buffers[i]);
+            outputCallback(context, queue, buffers[i]);
             break;
         case Input:
-            inputCallback(endpoint, queue, buffers[i], nullptr, 0, nullptr);
+            inputCallback(context, queue, buffers[i], nullptr, 0, nullptr);
             break;
         }
     }
     auto res = AudioQueueStart(queue, NULL);
     if (!checkStatus(res, "start output")) {
         AudioQueueDispose(queue, true);
-        return nullptr;
+        return fail();
     }
 
-    auto stream = new Stream(format);
-    stream->setDepth(std::size(buffers));
-    connect(stream, &Stream::closeMe, this, [queue, stream, endpoint]() {
+    connect(stream, &Stream::closeMe, this, [queue, stream, endpoint, context]() {
         if (endpoint) {
             endpoint->close();
         }
         AudioQueueStop(queue, true);
-        AudioQueueDispose(queue, true);
+        AudioQueueDispose(queue, true); // synchronous: no callback runs after this
+        delete context;
         delete stream;
     }, Qt::DirectConnection);
     connect(this, &CoreaudioPlugin::stopStreams, stream, [stream]() {
