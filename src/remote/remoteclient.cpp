@@ -43,6 +43,9 @@ Client::Client(Settings *settings, QObject *parent) : QObject(parent),
     }, Qt::DirectConnection);
     connect(&m_thread, &QThread::finished, this, [this]() {
         m_timer.stop();
+        // Runs in the network thread after its event loop has ended, before the thread
+        // exits. A queued unbind would never run, and the port would stay taken.
+        m_network.unbindUDP();
     }, Qt::DirectConnection);
 }
 
@@ -65,7 +68,7 @@ bool Client::start()
 
 void Client::stop()
 {
-    QMetaObject::invokeMethod(&m_network, "unbindUDP");
+    // unbindUDP runs on QThread::finished, see the constructor
     m_thread.quit();
     m_thread.wait();
 }

@@ -514,8 +514,10 @@ void Server::sendHello()
         &m_network,
         "sendUDP",
         Qt::QueuedConnection,
-        Q_ARG(QByteArray, std::move(data))
+        Q_ARG(QByteArray, data)
     );
+    // also to the multicast group, for networks that filter broadcasts but pass multicast
+    sendMulticast(data);
 }
 
 } // namespace remote
