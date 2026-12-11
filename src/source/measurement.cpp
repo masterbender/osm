@@ -586,7 +586,18 @@ void Measurement::transform()
     if (finderUpdated) {
         trackDelayStep();
     }
+
+    auto percent = [this]() {
+        auto value = m_coherenceAverage.load();
+        return std::isfinite(value) ? std::lround(100 * value) : -1L;
+    };
+    auto oldCoherence = percent();
+    updateCoherenceAverage();
+    bool coherenceChanged = (percent() != oldCoherence);
     unlock();
+    if (coherenceChanged) {
+        emit coherenceAverageChanged();
+    }
     emit readyRead();
     emit levelChanged();
     emit referenceLevelChanged();
@@ -783,6 +794,38 @@ void Measurement::setTrackDelay(bool track)
         m_trackHoldoff = 0;
     }
     emit trackDelayChanged(track);
+}
+float Measurement::coherenceAverage() const noexcept
+{
+    return m_coherenceAverage;
+}
+void Measurement::updateCoherenceAverage()
+{
+    // Weight each bin by the width it covers on a log axis, so every octave counts the
+    // same, as on the plots. Called with the data locked.
+    constexpr float FROM = 20.f, TO = 20000.f;
+    double sum = 0, weights = 0;
+    auto size = frequencyDomainSize();
+    for (unsigned int i = 0; i < size; ++i) {
+        auto f = m_ftdata[i].frequency;
+        if (f < FROM || f > TO) {
+            continue;
+        }
+        auto lower = (i > 0 ? m_ftdata[i - 1].frequency : f);
+        auto upper = (i + 1 < size ? m_ftdata[i + 1].frequency : f);
+        if (lower <= 0 || upper <= lower) {
+            continue;
+        }
+        auto coherence = m_ftdata[i].coherence;
+        if (!std::isfinite(coherence)) {
+            continue;   // e.g. a silent reference: 0 / 0
+        }
+        double w = std::log(upper / lower);
+        sum += w * coherence;
+        weights += w;
+    }
+    // NaN: nothing to average, the card shows no chip
+    m_coherenceAverage = (weights > 0 ? static_cast<float>(sum / weights) : NAN);
 }
 
 /**

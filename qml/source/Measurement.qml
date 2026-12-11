@@ -191,23 +191,50 @@ Item {
                 peak: dataModelData ? dataModelData.referencePeak : -90
             }
 
-            Label {
-                text: {
-                    if (!dataModelData || !dataModelData.modes) {
-                        return "";
+            RowLayout {
+                spacing: 6
+
+                Label {
+                    text: {
+                        if (!dataModelData || !dataModelData.modes) {
+                            return "";
+                        }
+                        var mode = dataModelData.modes[dataModelData.mode];
+                        var average = [qsTr("no avg"), "LPF", "FIFO " + dataModelData.average][dataModelData.averageType];
+                        return (measurement.modeLabels[mode] || mode) + " · " + average +
+                                (dataModelData.polarity ? " · ±" : "");
                     }
-                    var mode = dataModelData.modes[dataModelData.mode];
-                    var average = [qsTr("no avg"), "LPF", "FIFO " + dataModelData.average][dataModelData.averageType];
-                    return (measurement.modeLabels[mode] || mode) + " · " + average +
-                            (dataModelData.polarity ? " · ±" : "");
+                    visible: text.length > 0
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontSizeSmall
+                    leftPadding: 7; rightPadding: 7; topPadding: 3; bottomPadding: 3
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: Theme.hover
+                    }
                 }
-                visible: text.length > 0
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeSmall
-                leftPadding: 7; rightPadding: 7; topPadding: 3; bottomPadding: 3
-                background: Rectangle {
-                    radius: Theme.radiusSmall
-                    color: Theme.hover
+
+                // average coherence, local measurements only (remote items don't report it)
+                Label {
+                    id: coherenceChip
+                    // NaN (nothing to average) and remote items (undefined) show no chip
+                    readonly property real value: dataModelData && isFinite(dataModelData.coherenceAverage) ?
+                                                      dataModelData.coherenceAverage : -1
+                    visible: value >= 0 && dataModelData.active && !dataModelData.error
+                    text: qsTr("coh %1%").arg(Math.round(100 * value))
+                    // low coherence often just means no test signal: not shown as an error
+                    color: value >= 0.8 ? Theme.ok : value >= 0.5 ? Theme.warn : Theme.textMuted
+                    font.family: Theme.monoFamily
+                    font.pixelSize: Theme.fontSizeSmall
+                    leftPadding: 7; rightPadding: 7; topPadding: 3; bottomPadding: 3
+                    background: Rectangle {
+                        radius: Theme.radiusSmall
+                        color: Theme.hover
+                    }
+                    ToolTip.visible: coherenceHover.hovered
+                    ToolTip.delay: 600
+                    ToolTip.text: qsTr("Coherence averaged over 20 Hz – 20 kHz, each octave counting the same. Low values are normal without a test signal.")
+                    HoverHandler { id: coherenceHover }
                 }
             }
         }

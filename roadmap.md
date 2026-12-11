@@ -52,7 +52,7 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Clone/delete appear on hover
 - ✅ "Live measurements" header with "+" (new measurement); dashed "+ Add source · group · math" button opens the menu for every source type
 - ✅ Generator, plot count and About/Remote moved out of the sidebar. Their shortcuts (Ctrl+G, Ctrl+1–4) still work.
-- ⬜ Coherence chip ("coh 94%"). Needs an average-coherence value from `Measurement`. 🔧
+- ✅ Coherence chip ("coh 94%") next to the mode chip: `Measurement::coherenceAverage`, averaged over 20 Hz – 20 kHz with each bin weighted by its width on a log axis, so every octave counts the same, as on the plots. Green from 80 %, amber from 50 %, grey below (low coherence usually means no test signal, so it isn't shown as an error). Hidden while the reference is silent (all bins NaN), for hidden or failed measurements, and for remote items.
 - ✅ Channel names from the device ("In 3", or the driver's own name), "Loop" for the loopback channel, on the cards and in the inspector (`workspace/Channels.js`). A channel the current device doesn't have shows in amber on the card.
 - ✅ Compact rows for stored traces, math, filters, EQ, windowing, standard lines, groups and remote items (`workspace/SourceRow.qml`): colour line (click to show/hide), name, a short detail (corner frequency, band count, phon, host…), clone/delete on hover, › to open groups and equalizers
 - ✅ Sections: Live measurements · Math & filters · Groups · Stored, with counts. The sections are a view (`SourceModel.sectioned`): the list's own order, used for plotting and saving, is unchanged. Drag-to-reorder works within a section; dropping on a group row still moves a source into the group.

@@ -86,6 +86,9 @@ class Measurement : public Abstract::Source, public Meta::Measurement
     Q_PROPERTY(Meta::Measurement::InputFilter inputFilter READ inputFilter WRITE setInputFilter NOTIFY inputFilterChanged)
     Q_PROPERTY(bool trackDelay READ trackDelay WRITE setTrackDelay NOTIFY trackDelayChanged REVISION NO_API_REVISION)
 
+    //coherence averaged over 20 Hz – 20 kHz, each octave counting the same (0…1)
+    Q_PROPERTY(float coherenceAverage READ coherenceAverage NOTIFY coherenceAverageChanged REVISION NO_API_REVISION)
+
 public:
     explicit Measurement(QObject *parent = nullptr);
     ~Measurement() override;
@@ -120,6 +123,8 @@ public:
 
     bool trackDelay() const noexcept;
     void setTrackDelay(bool track);
+
+    float coherenceAverage() const noexcept;
 
     bool calibration() const noexcept;
     bool calibrationLoaded() const noexcept;
@@ -173,6 +178,9 @@ private:
     bool m_error;
     std::atomic<bool>       m_onReset;
 
+    std::atomic<float> m_coherenceAverage {NAN};
+    void updateCoherenceAverage();
+
     Container::Circular<float> m_data, m_reference, m_loopBuffer;
     struct Meters {
         std::unordered_map<::Abstract::LevelsData::Key, Meter, ::Abstract::LevelsData::Key::Hash> m_meters;
@@ -219,6 +227,7 @@ signals:
     void referenceLevelChanged();
     void estimatedChanged();
     void trackDelayChanged(bool);
+    void coherenceAverageChanged();
     void errorChanged(bool);
     void calibrationChanged(bool);
     void calibrationLoadedChanged(bool);
