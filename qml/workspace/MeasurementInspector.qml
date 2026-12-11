@@ -412,14 +412,23 @@ Flickable {
                     onValueModified: dataObjectData.gain = value
                     tooltiptext: qsTr("gain")
                 }
-                PanelButton {
-                    text: qsTr("94 dB")
-                    onClicked: {
-                        dataObjectData.applyAutoGain(94 - 140);
+            }
+
+            // Sets the gain so the current level reads as the calibrator's level. Common
+            // calibrators play 94 dB (1 Pa), 104 dB or 114 dB (10 Pa) SPL at 1 kHz.
+            RowLayout {
+                Layout.fillWidth: true
+                FieldLabel { text: qsTr("Calibrate") }
+                Repeater {
+                    model: [94, 104, 114]
+                    PanelButton {
+                        Layout.fillWidth: true
+                        text: qsTr("%1 dB").arg(modelData)
+                        onClicked: dataObjectData.applyAutoGain(modelData - 140)
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: qsTr("set the gain so the current level reads %1 dB SPL").arg(modelData)
                     }
-                    ToolTip.visible: hovered
-                    ToolTip.delay: 600
-                    ToolTip.text: qsTr("apply estimated gain for 94 dB SPL")
                 }
             }
 
