@@ -29,6 +29,9 @@ Popup {
 
     property var chartsItem: null           // Charts.qml instance
     property var viewPresets: []            // [{name, types}]
+    property var userViews: []              // views saved with "+" in the header, same shape
+    signal saveViewRequested()
+    signal removeViewRequested(int index)
     property var propertiesBar: null        // PanelOpener.qml instance
     property var commands: []               // [{section, title, subject, subjectColor, detail, shortcut, swatch, keywords, run}]
 
@@ -470,6 +473,17 @@ Popup {
                   keywords: "layout preset",
                   run: function () { chartsItem.applyLayout(preset.types); } });
         });
+        userViews.forEach(function (view, index) {
+            add({ section: V, glyph: "▦", title: qsTr("%1 view").arg(view.name), detail: view.types.join(" · "),
+                  keywords: "layout user saved",
+                  run: function () { chartsItem.applyLayout(view.types); } });
+            add({ section: V, glyph: "▦", title: qsTr("Delete %1 view").arg(view.name), detail: view.types.join(" · "),
+                  keywords: "layout user saved remove",
+                  run: function () { root.removeViewRequested(index); } });
+        });
+        add({ section: V, glyph: "+", title: qsTr("Save layout as view…"), detail: chartsItem.layoutTypes.join(" · "),
+              keywords: "layout user add new tab",
+              run: function () { root.saveViewRequested(); } });
         [1, 2, 3].forEach(function (n) {
             add({ section: V, glyph: "▤", title: qsTr("%n plot(s)", "", n), shortcut: "Ctrl+" + n, keywords: "layout panes count",
                   run: function () { chartsItem.count = n; } });

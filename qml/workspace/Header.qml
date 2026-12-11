@@ -34,7 +34,11 @@ Rectangle {
     property int measurementCount: 0
     property var chartsItem: null           // Charts.qml instance
     property var viewPresets: []            // [{name, types: [...]}]
+    property var userViews: []              // views saved with "+", same shape
     signal paletteRequested()
+    signal saveViewRequested(string name, var types)
+    signal renameViewRequested(int index, string name)
+    signal removeViewRequested(int index)
     signal aboutRequested()
     signal menuRequested()
     signal generatorPropertiesRequested()
@@ -67,6 +71,179 @@ Rectangle {
         color: Theme.border
     }
 
+    /// a view tab: a preset, or a user view (userIndex >= 0) with a rename/delete menu
+    component ViewTab: AbstractButton {
+        id: tab
+        property string name
+        property var types: []
+        property int userIndex: -1
+        readonly property bool active: header.chartsItem ? header.chartsItem.matchesLayout(types) : false
+        implicitHeight: 32
+        implicitWidth: Math.min(tabLabel.implicitWidth, 140) + 22
+        hoverEnabled: true
+        onClicked: header.chartsItem.applyLayout(types)
+        TapHandler {
+            enabled: tab.userIndex >= 0
+            acceptedButtons: Qt.RightButton
+            onTapped: header.openViewMenu(tab)
+        }
+        ToolTip.visible: hovered
+        ToolTip.delay: 600
+        ToolTip.text: types.join(" · ") + (userIndex >= 0 ? "\n" + qsTr("Right-click to rename or delete") : "")
+
+        background: Rectangle {
+            radius: 6
+            color: tab.active ? Theme.selected : (tab.hovered ? Theme.hover : "transparent")
+        }
+        contentItem: Label {
+            id: tabLabel
+            text: tab.name
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: tab.active ? Theme.text : Theme.textMuted
+            font.weight: tab.active ? Font.Medium : Font.Normal
+            font.pixelSize: Theme.fontSize
+        }
+    }
+
+    /// asks for a name and saves the current pane layout as a user view
+    function openSaveView(anchor) {
+        viewPopup.renameIndex = -1;
+        viewPopup.types = header.chartsItem ? header.chartsItem.layoutTypes : [];
+        viewPopup.initialName = qsTr("View %1").arg(header.userViews.length + 1);
+        viewPopup.openAt(anchor);
+    }
+    function openRenameView(index, anchor) {
+        viewPopup.renameIndex = index;
+        viewPopup.types = header.userViews[index].types;
+        viewPopup.initialName = header.userViews[index].name;
+        viewPopup.openAt(anchor);
+    }
+    function openViewMenu(tab) {
+        viewMenu.viewIndex = tab.userIndex;
+        viewMenu.anchor = tab;
+        viewMenu.popup();
+    }
+
+    Menu {
+        id: viewMenu
+        property int viewIndex: -1
+        property Item anchor: null
+        MenuItem {
+            text: qsTr("Rename…")
+            onTriggered: header.openRenameView(viewMenu.viewIndex, viewMenu.anchor)
+        }
+        MenuItem {
+            text: qsTr("Update to this layout")
+            enabled: header.chartsItem && viewMenu.viewIndex >= 0 && viewMenu.viewIndex < header.userViews.length &&
+                     !header.chartsItem.matchesLayout(header.userViews[viewMenu.viewIndex].types)
+            onTriggered: header.saveViewRequested(header.userViews[viewMenu.viewIndex].name, header.chartsItem.layoutTypes)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Delete")
+            onTriggered: header.removeViewRequested(viewMenu.viewIndex)
+        }
+    }
+
+    Popup {
+        id: viewPopup
+        property int renameIndex: -1        // -1: save a new view
+        property var types: []
+        property string initialName: ""
+        readonly property bool nameValid: nameField.text.trim().length > 0
+
+        parent: Overlay.overlay
+        modal: true
+        focus: true
+        padding: 16
+        width: 300
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        Overlay.modal: Rectangle { color: "transparent" }
+
+        function openAt(anchor) {
+            var overlay = Overlay.overlay;
+            if (anchor) {
+                var p = anchor.mapToItem(overlay, anchor.width / 2, anchor.height + 6);
+                x = Math.max(8, Math.min(overlay.width - width - 8, Math.round(p.x - width / 2)));
+                y = Math.round(p.y);
+            } else {
+                x = Math.round((overlay.width - width) / 2);
+                y = header.height + 8;
+            }
+            open();
+        }
+        function accept() {
+            if (!nameValid) {
+                return;
+            }
+            if (renameIndex >= 0) {
+                header.renameViewRequested(renameIndex, nameField.text.trim());
+            } else {
+                header.saveViewRequested(nameField.text.trim(), types);
+            }
+            close();
+        }
+        onOpened: {
+            nameField.text = initialName;
+            nameField.selectAll();
+            nameField.forceActiveFocus();
+        }
+
+        background: Rectangle {
+            radius: Theme.radiusLarge
+            color: Theme.raised
+            border.color: Theme.borderStrong
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 10
+            Label {
+                text: viewPopup.renameIndex >= 0 ? qsTr("Rename view") : qsTr("Save this layout as a view")
+                color: Theme.text
+                font.pixelSize: Theme.fontSize
+                font.weight: Font.DemiBold
+            }
+            Label {
+                Layout.fillWidth: true
+                text: viewPopup.types.join(" · ")
+                elide: Text.ElideRight
+                color: Theme.textMuted
+                font.pixelSize: Theme.fontSizeSmall + 1
+            }
+            PanelTextField {
+                id: nameField
+                Layout.fillWidth: true
+                placeholderText: qsTr("Name")
+                onAccepted: viewPopup.accept()
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: viewPopup.renameIndex < 0 && header.userViews.some(function (v) { return v.name === nameField.text.trim(); })
+                text: qsTr("Replaces the view with this name")
+                color: Theme.warn
+                font.pixelSize: Theme.fontSizeSmall + 1
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                PanelButton {
+                    text: qsTr("Cancel")
+                    variant: "ghost"
+                    onClicked: viewPopup.close()
+                }
+                PanelButton {
+                    text: viewPopup.renameIndex >= 0 ? qsTr("Rename") : qsTr("Save")
+                    variant: "primary"
+                    enabled: viewPopup.nameValid
+                    onClicked: viewPopup.accept()
+                }
+            }
+        }
+    }
+
     // view presets + plot count, in the first row or the second
     Component {
         id: viewControls
@@ -87,30 +264,48 @@ Rectangle {
 
                     Repeater {
                         model: header.viewPresets
-                        delegate: AbstractButton {
-                            id: tab
-                            readonly property bool active: header.chartsItem ? header.chartsItem.matchesLayout(modelData.types) : false
-                            implicitHeight: 32
-                            implicitWidth: tabLabel.implicitWidth + 22
-                            hoverEnabled: true
-                            onClicked: header.chartsItem.applyLayout(modelData.types)
-                            ToolTip.visible: hovered
-                            ToolTip.delay: 600
-                            ToolTip.text: modelData.types.join(" · ")
+                        delegate: ViewTab {
+                            name: modelData.name
+                            types: modelData.types
+                        }
+                    }
 
-                            background: Rectangle {
-                                radius: 6
-                                color: tab.active ? Theme.selected : (tab.hovered ? Theme.hover : "transparent")
-                            }
-                            contentItem: Label {
-                                id: tabLabel
-                                text: modelData.name
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                color: tab.active ? Theme.text : Theme.textMuted
-                                font.weight: tab.active ? Font.Medium : Font.Normal
-                                font.pixelSize: Theme.fontSize
-                            }
+                    Rectangle {
+                        visible: header.userViews.length > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 1
+                        height: 18
+                        color: Theme.border
+                    }
+
+                    Repeater {
+                        model: header.userViews
+                        delegate: ViewTab {
+                            name: modelData.name
+                            types: modelData.types
+                            userIndex: index
+                        }
+                    }
+
+                    AbstractButton {
+                        id: addView
+                        implicitHeight: 32
+                        implicitWidth: 30
+                        hoverEnabled: true
+                        onClicked: header.openSaveView(addView)
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: qsTr("Save this layout as a view")
+                        background: Rectangle {
+                            radius: 6
+                            color: addView.hovered ? Theme.hover : "transparent"
+                        }
+                        contentItem: Label {
+                            text: "+"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            color: addView.hovered ? Theme.text : Theme.textMuted
+                            font.pixelSize: 16
                         }
                     }
                 }

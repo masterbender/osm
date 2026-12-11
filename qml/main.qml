@@ -95,6 +95,49 @@ ApplicationWindow {
         { name: qsTr("SPL"),         types: ["Numeric", "Level"] }
     ]
 
+    /// views saved with "+" in the header ([{name, types}]), kept in the app settings
+    property var userViews: loadUserViews()
+    function loadUserViews() {
+        try {
+            var list = JSON.parse(applicationSettings.value("views/user", "[]"));
+            return Array.isArray(list) ? list.filter(function (v) {
+                return v && typeof v.name === "string" && Array.isArray(v.types) && v.types.length > 0;
+            }) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    function storeUserViews(list) {
+        userViews = list;
+        applicationSettings.setValue("views/user", JSON.stringify(list));
+    }
+    /// adds a view, or replaces the layout of the one with the same name
+    function saveUserView(name, types) {
+        var list = userViews.slice();
+        var view = { name: name, types: types.slice(0, 3) };
+        var i = list.findIndex(function (v) { return v.name === name; });
+        if (i >= 0) {
+            list[i] = view;
+        } else {
+            list.push(view);
+        }
+        storeUserViews(list);
+    }
+    function renameUserView(index, name) {
+        var list = userViews.slice();
+        if (index < 0 || index >= list.length) {
+            return;
+        }
+        // a rename onto another view's name replaces that view
+        list = list.filter(function (v, i) { return i === index || v.name !== name; });
+        index = list.indexOf(userViews[index]);
+        list[index] = { name: name, types: list[index].types };
+        storeUserViews(list);
+    }
+    function removeUserView(index) {
+        storeUserViews(userViews.filter(function (v, i) { return i !== index; }));
+    }
+
     // project title in the header
     property string projectTitle: qsTr("Untitled project")
     /// "opened 10:42" / "saved 10:42" for a project file; empty while the workspace has none
@@ -227,6 +270,10 @@ ApplicationWindow {
             measurementCount: applicationWindow.measurementCount
             chartsItem: charts
             viewPresets: applicationWindow.viewPresets
+            userViews: applicationWindow.userViews
+            onSaveViewRequested: applicationWindow.saveUserView(name, types)
+            onRenameViewRequested: applicationWindow.renameUserView(index, name)
+            onRemoveViewRequested: applicationWindow.removeUserView(index)
             onPaletteRequested: commandPalette.open()
             onAboutRequested: aboutpopup.open()
             onMenuRequested: sideMenu.open()
@@ -278,6 +325,9 @@ ApplicationWindow {
         id: commandPalette
         chartsItem: charts
         viewPresets: applicationWindow.viewPresets
+        userViews: applicationWindow.userViews
+        onSaveViewRequested: header.openSaveView(null)
+        onRemoveViewRequested: applicationWindow.removeUserView(index)
         propertiesBar: panelOpener
     }
 
