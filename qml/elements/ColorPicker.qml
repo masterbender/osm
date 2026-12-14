@@ -16,7 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import QtQuick 2.7
-import QtQuick.Dialogs 1.2
+import QtQuick.Dialogs
 
 Item {
     id: picker
@@ -53,10 +53,10 @@ Item {
     ColorDialog {
         id: colorDialog
         title: qsTr("Please choose a color")
-        color: picker.color
+        selectedColor: picker.color
 
         onAccepted: {
-            picker.color = color
+            picker.color = selectedColor
         }
     }
 }

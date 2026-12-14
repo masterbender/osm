@@ -19,7 +19,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.2
+import QtQuick.Dialogs
 
 import Audio 1.0
 import Theme 1.0
@@ -316,9 +316,9 @@ Popup {
         id: calibrationDialog
         property int channel: -1
         title: qsTr("Load calibration file")
-        selectExisting: true
+        fileMode: FileDialog.OpenFile
         nameFilters: ["Calibration files (*.txt *.cal *.frd *.csv)", "All files (*)"]
-        onAccepted: wizard.setCalibration(channel, fileUrl)
+        onAccepted: wizard.setCalibration(channel, selectedFile)
     }
 
     Shortcut {

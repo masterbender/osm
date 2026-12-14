@@ -18,7 +18,8 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.3
+import QtCore
+import QtQuick.Dialogs
 import OpenSoundMeter 1.0
 import "qrc:/elements"
 
@@ -50,14 +51,14 @@ InspectorSection {
 
     FileDialog {
         id: imageDialog
-        selectExisting: false
+        fileMode: FileDialog.SaveFile
         title: qsTr("Please choose a file's name")
-        folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
+        currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
         defaultSuffix: "png"
         onAccepted: {
             var plot = output.dataObject;
             plot.parent.grabToImage(function(result) {
-                result.saveToFile(plot.parent.urlForGrab(imageDialog.fileUrl));
+                result.saveToFile(plot.parent.urlForGrab(imageDialog.selectedFile));
             });
         }
     }

@@ -18,6 +18,7 @@
 #include "seriesrenderer.h"
 
 #include <QQuickWindow>
+#include <QOpenGLVersionFunctionsFactory>
 #include "seriesfbo.h"
 #include "../plot.h"
 #include "common/profiler.h"
@@ -51,7 +52,7 @@ QOpenGLFramebufferObject *SeriesRenderer::createFramebufferObject(const QSize &s
         m_openGLFunctions->initializeOpenGLFunctions();
 
 #if !defined(QT_NO_OPENGL) && !defined(QT_OPENGL_ES_2)
-        m_openGL33CoreFunctions = QOpenGLContext::currentContext()->versionFunctions<QOpenGLFunctions_3_3_Core>();
+        m_openGL33CoreFunctions = QOpenGLVersionFunctionsFactory::get<QOpenGLFunctions_3_3_Core>(QOpenGLContext::currentContext());
 #endif
         if (m_openGL33CoreFunctions) {
             m_openGL33CoreFunctions->initializeOpenGLFunctions();
@@ -179,7 +180,6 @@ void SeriesRenderer::render()
         return;
     }
 
-    auto plot = static_cast<Chart::Plot *>(m_item->parent());
     if (!m_program.isLinked()) {
         qDebug() << QString("shader not setted or linked");
         return;
@@ -192,6 +192,15 @@ void SeriesRenderer::render()
         m_height
     );
 
+    // Qt 6 hands over the scene graph's OpenGL state as it is (clipping may have left the
+    // stencil or scissor test on), so set everything these renderers rely on
+    m_openGLFunctions->glDisable(GL_DEPTH_TEST);
+    m_openGLFunctions->glDisable(GL_STENCIL_TEST);
+    m_openGLFunctions->glDisable(GL_SCISSOR_TEST);
+    m_openGLFunctions->glDisable(GL_CULL_FACE);
+    m_openGLFunctions->glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    m_openGLFunctions->glDepthMask(GL_TRUE);
+    m_openGLFunctions->glStencilMask(0xFF);
     m_openGLFunctions->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
     m_openGLFunctions->glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     m_openGLFunctions->glEnable(GL_BLEND);
@@ -215,7 +224,6 @@ void SeriesRenderer::render()
     }
 
     m_program.release();
-    plot->window()->resetOpenGLState();
 }
 void SeriesRenderer::setWeight(unsigned int weight)
 {

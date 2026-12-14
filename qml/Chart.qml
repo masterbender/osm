@@ -18,7 +18,6 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.2
 import QtQuick.Controls.Material 2.2
-import QtGraphicalEffects 1.15
 import OpenSoundMeter 1.0
 import "elements"
 import "SPL" as SPL;
@@ -404,17 +403,9 @@ Item {
             Label {
                 id: cursorText
                 text: cursor.text
-            }
-
-            DropShadow {
-                anchors.fill: cursorText
-                horizontalOffset: 0
-                verticalOffset: 0
-                radius: 1.0
-                samples: 9
-                spread: 1
-                color: applicationAppearance.darkMode ? "#99000000" : "#99FFFFFF"
-                source: cursorText
+                // halo that keeps the label readable over the curves
+                style: Text.Outline
+                styleColor: applicationAppearance.darkMode ? "#99000000" : "#99FFFFFF"
             }
 
             onCursorXChanged: {

@@ -31,6 +31,7 @@ class AutoSaver : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
+    QML_UNCREATABLE("AutoSaver is created in main.cpp")
     const QString FILE_KEY = "filename";
     /// when the workspace was last written to the autosave file (invalid until then)
     Q_PROPERTY(QDateTime lastSaved READ lastSaved NOTIFY lastSavedChanged)

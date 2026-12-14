@@ -17,6 +17,7 @@
  */
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts 1.15
 import Theme 1.0
 
@@ -94,13 +95,16 @@ Popup {
                 }
             }
 
-            TextField {
+            // Basic, not Material: Qt 6 Material floats the placeholder above the field once there is text
+            Basic.TextField {
                 id: search
                 Layout.fillWidth: true
                 placeholderText: qsTr("Search commands, sources and views")
                 placeholderTextColor: Theme.textFaint
                 color: Theme.text
                 font.pixelSize: 17
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.primaryText
                 background: null
                 leftPadding: 0
                 selectByMouse: true

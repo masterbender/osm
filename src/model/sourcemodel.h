@@ -22,6 +22,7 @@
 #include "abstract/source.h"
 
 class SourceList;
+Q_MOC_INCLUDE("sourcelist.h")
 
 class SourceModel : public QAbstractListModel
 {

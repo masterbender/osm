@@ -23,6 +23,7 @@
 
 #include "common/settings.h"
 #include "meterplot.h"
+Q_MOC_INCLUDE("sourcelist.h")
 
 class MeterTableModel : public QAbstractTableModel
 {
