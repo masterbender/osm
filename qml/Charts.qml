@@ -165,8 +165,22 @@ Item {
                 visible: splitHandle.SplitHandle.hovered || splitHandle.SplitHandle.pressed
             }
 
-            TapHandler {
-                onDoubleTapped: chartsLayout.autoHeight()
+            // SplitView grabs the press on a handle for dragging, so a TapHandler or MouseArea
+            // here never sees a double click; detect it from SplitHandle.pressed instead
+            property double lastRelease: 0
+            property bool secondClick: false
+            readonly property bool handlePressed: SplitHandle.pressed
+            onHandlePressedChanged: {
+                var now = Date.now();
+                if (handlePressed) {
+                    secondClick = now - lastRelease < Qt.styleHints.mouseDoubleClickInterval;
+                } else {
+                    lastRelease = secondClick ? 0 : now;
+                    if (secondClick) {
+                        secondClick = false;
+                        Qt.callLater(chartsLayout.autoHeight);
+                    }
+                }
             }
         }
     }

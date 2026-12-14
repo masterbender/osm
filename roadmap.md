@@ -205,12 +205,10 @@ GitHub Actions builds every push (`.github/workflows/build.yml`, branch `ci-gith
     - Text fields use the Basic `TextField`/`TextArea`, because Material's floating placeholder would show above filled fields.
     - `FloatSpinBox` no longer shadows `implicitWidth`.
   - ✅ Checked on macOS: every source and plot inspector, generator, remote, target, calculator, the command palette, the setup wizard, About, Shortcuts and the confirm dialog open without QML warnings. Screenshots match the Qt 5 build, and RTA curves draw as in Qt 5.
-  - ⬜ Not tried by hand yet:
-    - dragging and double-clicking the gap between plots (`TapHandler` in the `SplitView` handle)
-    - the file and colour dialogs
-    - the native menu's shortcuts
-  - ⬜ Windows (WASAPI, ASIO) and Linux (ALSA) code is not compiled on macOS: build it in CI.
-  - ⬜ CI: move `build.yml` to Qt 6.12. Use Qt's official binaries rather than Homebrew for the Mac packages, because Homebrew's Qt is built for the current macOS (27) and the app would only run there. Linux AppImages also need newer packaging (`linuxdeployqt` release 6 predates Qt 6).
+  - ✅ Tried by hand on macOS (the arm64 dmg from Qt's official binaries): dragging the gap between plots, the colour dialog, the native menu's shortcuts. Double-clicking the gap needed a fix: SplitView takes the press on its handle for dragging, so a `TapHandler` there never saw a double click; it is now detected from `SplitHandle.pressed`.
+  - ⬜ Not tried by hand yet: the file dialogs (open, save, import, export).
+  - ✅ Windows (WASAPI, ASIO) and Linux (ALSA) build in CI with Qt 6.12. ASIO SDK 2.3.5 needed `ASIOInt32` instead of `long`, and its `asiolist.cpp` is compiled without `UNICODE` (`src/audio/plugins/asiolist_ansi.cpp`). Not yet run on Windows or Linux.
+  - ✅ CI: `build.yml` builds with Qt 6.12.1. Windows installs Qt straight from Qt's package index, because aqtinstall can't read the new per-compiler layout of 6.12's Windows repository. Linux packages with `linuxdeploy` and its Qt plugin. The Mac packages use Qt's official binaries rather than Homebrew, because Homebrew's Qt is built for the current macOS (27) and the app would only run there. The Mac jobs built and ran locally with the same steps; on GitHub they still wait for runners.
   - ⬜ Metal plot backend (`GRAPH_BACKEND=METAL`, off by default): not ported. Port it to RHI or remove it.
   - ⬜ Later, optional: port the renderers to RHI. Needed once Apple removes OpenGL, or to use Metal on Mac by default.
   - ⬜ The remote code still uses `QVariant::type()`. It behaves as in Qt 5 but is deprecated: move to `typeId()`.
