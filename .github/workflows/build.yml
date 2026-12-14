@@ -1,0 +1,219 @@
+name: Build
+
+# Builds Open Sound Meter for Linux, Windows (with ASIO) and macOS (Apple Silicon and Intel).
+# Every push uploads the packages as workflow artifacts; a pushed v* tag also publishes them
+# as a GitHub Release.
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: "5.15.2"
+  # Redirects to the latest ASIO SDK zip. The SDK is dual-licensed, Steinberg's own
+  # license or GPLv3; Open Sound Meter is GPLv3, so it is used under the GPLv3.
+  ASIO_SDK_URL: "https://www.steinberg.net/asiosdk"
+  UPSTREAM_URL: "https://github.com/psmokotnin/osm.git"
+
+jobs:
+  linux:
+    name: Linux x86_64
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: osm
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          # the .pro takes the version from the latest tag; the fork may not carry upstream's tags
+          git -C osm fetch --tags "$UPSTREAM_URL" || echo "could not fetch upstream tags"
+          echo "name=$(git -C osm describe --tags --always)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: gcc_64
+          cache: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgl1-mesa-dev libasound2-dev \
+            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-xinerama0 libxcb-xinput0 libxcb-xfixes0 libxcb-shape0
+
+      - name: Build and package AppImage
+        env:
+          # lets linuxdeployqt and appimagetool run without FUSE on the runner
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          mkdir build && cd build
+          qmake ../osm/OpenSoundMeter.pro CONFIG+=release
+          # the release link step runs linuxdeployosm.sh, which builds the AppImage;
+          # linuxdeployqt refuses to bundle with these set
+          unset QTDIR QT_PLUGIN_PATH QML2_IMPORT_PATH LD_LIBRARY_PATH
+          make -j"$(nproc)"
+          ls -l *.AppImage
+          mv *.AppImage "OpenSoundMeter-${{ steps.version.outputs.name }}-linux-x86_64.AppImage"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64
+          path: build/OpenSoundMeter-*.AppImage
+          if-no-files-found: error
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: osm
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          git -C osm fetch --tags "$UPSTREAM_URL" || echo "could not fetch upstream tags"
+          echo "name=$(git -C osm describe --tags --always)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2019_64
+          cache: true
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Get jom and the ASIO SDK
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://download.qt.io/official_releases/jom/jom.zip -OutFile jom.zip
+          Expand-Archive jom.zip -DestinationPath jom
+          "$PWD\jom" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+          # the .pro enables ASIO when the SDK sits next to the source folder, in ../asiosdk
+          Invoke-WebRequest $env:ASIO_SDK_URL -OutFile asiosdk.zip
+          Expand-Archive asiosdk.zip -DestinationPath asiosdk-unpacked
+          $sdk = Get-ChildItem asiosdk-unpacked -Directory | Select-Object -First 1
+          Move-Item $sdk.FullName asiosdk
+          if (-not (Test-Path asiosdk\common\asio.h)) { throw "ASIO SDK layout changed: asiosdk\common\asio.h not found" }
+
+      - name: Build
+        shell: cmd
+        run: |
+          mkdir build
+          cd build
+          qmake ..\osm\OpenSoundMeter.pro
+          jom -f Makefile.Release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "OpenSoundMeter-${{ steps.version.outputs.name }}-windows-x64"
+          New-Item -ItemType Directory $name | Out-Null
+          Copy-Item build\release\OpenSoundMeter.exe $name
+          Copy-Item osm\LICENSE $name
+          windeployqt --release --qmldir osm\qml "$name\OpenSoundMeter.exe"
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
+          Compress-Archive -Path $name -DestinationPath "$name.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: OpenSoundMeter-*.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: osm
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          git -C osm fetch --tags "$UPSTREAM_URL" || echo "could not fetch upstream tags"
+          echo "name=$(git -C osm describe --tags --always)" >> "$GITHUB_OUTPUT"
+
+      # Qt's own 5.15 binaries are Intel-only and don't link against current macOS SDKs,
+      # so both architectures use Homebrew's qt@5, the same Qt as dev.sh
+      # (deprecated by Homebrew; disabled from 2027-05-19).
+      - name: Install Qt
+        run: brew install qt@5
+
+      - name: Build
+        run: |
+          mkdir build && cd build
+          "$(brew --prefix qt@5)/bin/qmake" ../osm/OpenSoundMeter.pro CONFIG+=release
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: Package dmg
+        run: |
+          cd build
+          "$(brew --prefix qt@5)/bin/macdeployqt" OpenSoundMeter.app -qmldir=../osm/qml -always-overwrite
+          # macdeployqt rewrites the binaries, which breaks their signatures; Apple Silicon
+          # won't start unsigned code, so sign ad hoc (there is no Developer ID here)
+          codesign --force --deep --sign - --entitlements ../osm/info.entitlements OpenSoundMeter.app
+          codesign --verify --deep --strict OpenSoundMeter.app
+          mkdir dmg
+          cp -R OpenSoundMeter.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Open Sound Meter" -srcfolder dmg -ov -format UDZO \
+            "OpenSoundMeter-${{ steps.version.outputs.name }}-macos-${{ matrix.arch }}.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: build/OpenSoundMeter-*.dmg
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
