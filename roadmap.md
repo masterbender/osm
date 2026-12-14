@@ -4,7 +4,7 @@ Status of the Open Sound Meter UI redesign. The target design is the "OSM UI Red
 
 **Legend:** ✅ done · 🚧 in progress · ⬜ not started · 🔧 needs backend (C++) work
 
-Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (see the script header for options).
+All work is on `master` (the fork keeps a single branch). To build and run locally, use `./dev.sh` (see the script header for options).
 
 ## Overview
 
@@ -192,10 +192,10 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 
 ## Build & release
 
-GitHub Actions builds every push (`.github/workflows/build.yml`, branch `ci-github-actions`): a Linux AppImage, a Windows x64 zip with ASIO, and macOS dmgs for arm64 and x86_64. A pushed `v*` tag also publishes them as a GitHub Release. The old Travis config is removed.
+GitHub Actions builds every push (`.github/workflows/build.yml`): a Linux AppImage, a Windows x64 zip with ASIO, and macOS dmgs for arm64 and x86_64. A pushed `v*` tag also publishes them as a GitHub Release. The old Travis config is removed.
 
 - 🚧 Verify the GitHub build: get all four jobs green, then install and start each package on a real machine (Linux, Windows with an ASIO interface, Apple Silicon and Intel Mac). Check the version string (taken from upstream's tags), microphone access on macOS, and remote UDP from the ad-hoc signed Mac builds (Local Network privacy blocked it before). Signing and notarizing the Mac builds needs a Developer ID stored as secrets.
-- 🚧 Migrate to Qt 6 (branch `qt6-port`). Target: Qt 6.12 LTS, supported until 2031-09; the `.pro` accepts 6.8 or newer. Qt 5 support is dropped. `dev.sh` uses Homebrew's `qt` and starts the build folder over when the Qt version changes.
+- 🚧 Migrate to Qt 6 (merged into `master` on 2026-12-14). Target: Qt 6.12 LTS, supported until 2031-09; the `.pro` accepts 6.8 or newer. Qt 5 support is dropped. `dev.sh` uses Homebrew's `qt` and starts the build folder over when the Qt version changes.
   - ✅ C++: builds on macOS with Qt 6.12.1. Changes:
     - `widgets` module, `QtOpenGL` headers.
     - `Q_MOC_INCLUDE` for forward-declared property types.
