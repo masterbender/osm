@@ -239,6 +239,7 @@ HEADERS += \
     src/meta/metawindowing.h \
     src/remote/generatorremote.h \
     src/remote/item.h \
+    src/remote/metatypes.h \
     src/remote/items/groupitem.h \
     src/remote/items/measurementitem.h \
     src/remote/items/storeditem.h \
@@ -393,143 +394,48 @@ unix:!macx:!ios {
     LIBS += -lasound
 }
 
-GRAPH = $$(GRAPH_BACKEND)
-isEmpty(GRAPH) {
-    GRAPH = "OPENGL"
-}
+# plots render with OpenGL: QQuickFramebufferObject renderers in src/chart/opengl
+QT += opengl
 
-isEqual(GRAPH, "METAL") {
-    message("use metal")
+INCLUDEPATH += src/chart/opengl
 
-    QT += widgets
-    DEFINES += GRAPH_METAL
+HEADERS += \
+    src/chart/opengl/seriesfbo.h \
+    src/chart/opengl/rtaseriesrenderer.h \
+    src/chart/opengl/seriesrenderer.h \
+    src/chart/opengl/impulseseriesrenderer.h \
+    src/chart/opengl/phaseseriesrenderer.h \
+    src/chart/opengl/magnitudeseriesrenderer.h \
+    src/chart/opengl/frequencybasedseriesrenderer.h \
+    src/chart/opengl/xyseriesrenderer.h \
+    src/chart/opengl/coherenceseriesrenderer.h \
+    src/chart/opengl/groupdelayseriesrenderer.h \
+    src/chart/opengl/phasedelayseriesrenderer.h \
+    src/chart/opengl/spectrogramseriesrenderer.h \
+    src/chart/opengl/crestfactorseriesrenderer.h \
+    src/chart/opengl/nyquistseriesrenderer.h \
+    src/chart/opengl/levelseriesrenderer.h \
+    src/chart/opengl/stepseriesrenderer.h
 
-    INCLUDEPATH += src/chart/metal
+SOURCES += \
+    src/chart/opengl/plotseriescreator.cpp \
+    src/chart/opengl/seriesfbo.cpp \
+    src/chart/opengl/rtaseriesrenderer.cpp \
+    src/chart/opengl/seriesrenderer.cpp \
+    src/chart/opengl/impulseseriesrenderer.cpp \
+    src/chart/opengl/phaseseriesrenderer.cpp \
+    src/chart/opengl/magnitudeseriesrenderer.cpp \
+    src/chart/opengl/frequencybasedseriesrenderer.cpp \
+    src/chart/opengl/xyseriesrenderer.cpp \
+    src/chart/opengl/coherenceseriesrenderer.cpp \
+    src/chart/opengl/groupdelayseriesrenderer.cpp \
+    src/chart/opengl/phasedelayseriesrenderer.cpp \
+    src/chart/opengl/spectrogramseriesrenderer.cpp \
+    src/chart/opengl/crestfactorseriesrenderer.cpp \
+    src/chart/opengl/nyquistseriesrenderer.cpp \
+    src/chart/opengl/levelseriesrenderer.cpp \
+    src/chart/opengl/stepseriesrenderer.cpp
 
-    HEADERS += \
-        src/chart/metal/coherenceseriesnode.h \
-        src/chart/metal/groupdelayseriesnode.h \
-        src/chart/metal/phasedelayseriesnode.h \
-        src/chart/metal/impulseseriesnode.h \
-        src/chart/metal/magnitudeseriesnode.h \
-        src/chart/metal/phaseseriesnode.h \
-        src/chart/metal/seriesnode.h \
-        src/chart/metal/spectrogramseriesnode.h \
-        src/chart/metal/crestfactorseriesnode.h \
-        src/chart/metal/levelseriesnode.h \
-        src/chart/metal/nyquistseriesnode.h \
-        src/chart/metal/stepseriesnode.h \
-        src/chart/metal/xyseriesnode.h \
-        src/chart/metal/rtaseriesnode.h \
-        src/chart/metal/seriesitem.h \
-
-    SOURCES += \
-        src/chart/metal/rtaseriesnode.mm \
-        src/chart/metal/coherenceseriesnode.mm \
-        src/chart/metal/groupdelayseriesnode.mm \
-        src/chart/metal/phasedelayseriesnode.mm \
-        src/chart/metal/impulseseriesnode.mm \
-        src/chart/metal/magnitudeseriesnode.mm \
-        src/chart/metal/phaseseriesnode.mm \
-        src/chart/metal/seriesnode.mm \
-        src/chart/metal/spectrogramseriesnode.mm \
-        src/chart/metal/crestfactorseriesnode.mm \
-        src/chart/metal/levelseriesnode.mm \
-        src/chart/metal/nyquistseriesnode.mm \
-        src/chart/metal/stepseriesnode.mm \
-        src/chart/metal/xyseriesnode.mm \
-        src/chart/metal/seriesitem.cpp \
-        src/chart/metal/plotseriescreator.cpp \
-
-    METAL_SOURCES += \
-        src/chart/metal/shaders.metal \
-
-    LIBS += -framework Metal
-
-    macx {
-        METAL_SDK = "macosx"
-        METAL_STD = "macos-metal1.0"
-        METAL_TARGET = "-mmacosx-version-min=10.13"
-    }
-    ios {
-        METAL_SDK = "iphoneos"
-        METAL_STD = "ios-metal1.0"
-        METAL_TARGET = "-mios-version-min=12.0"
-    }
-
-    metal_command = echo "build metal"
-    for (METAL_SOURCE, METAL_SOURCES) {
-        AIR_FILE = $$basename(METAL_SOURCE)
-        AIR_FILE = $$OUT_PWD/$$replace(AIR_FILE, .metal, .air)
-        AIR_FILES += $$AIR_FILE
-        metal_command += && xcrun -sdk $$METAL_SDK metal $$METAL_TARGET -std=$$METAL_STD -c $$PWD/$$METAL_SOURCE -o $$AIR_FILE
-    }
-    metal_command += && xcrun -sdk $$METAL_SDK metallib $$AIR_FILES -o $$OUT_PWD/lib.metallib
-
-    metal_target.target = metal
-    metal_target.commands = $$metal_command
-    QMAKE_EXTRA_TARGETS += metal_target
-    PRE_TARGETDEPS += metal
-
-    metal_install.target = metal
-    metal_install.files += $$OUT_PWD/lib.metallib
-    metal_install.path = Contents/Resources
-    metal_install.CONFIG += no_check_exist
-
-    #runs before build
-    #QMAKE_BUNDLE_DATA += metal_install
-
-    #QMAKE_POST_LINK and PRE_TARGETDEPS - takes no effect on Xcode projects
-    QMAKE_POST_LINK = cp $$OUT_PWD/lib.metallib $$OUT_PWD/OpenSoundMeter.app/Contents/Resources/lib.metallib
-
-    QMAKE_CLEAN += *.air
-    QMAKE_CLEAN += *.metallib
-}
-
-isEqual(GRAPH, "OPENGL") {
-    message("use OpenGL")
-    QT += opengl
-    DEFINES += GRAPH_OPENGL
-
-    INCLUDEPATH += src/chart/opengl
-
-    HEADERS += \
-        src/chart/opengl/seriesfbo.h \
-        src/chart/opengl/rtaseriesrenderer.h \
-        src/chart/opengl/seriesrenderer.h \
-        src/chart/opengl/impulseseriesrenderer.h \
-        src/chart/opengl/phaseseriesrenderer.h \
-        src/chart/opengl/magnitudeseriesrenderer.h \
-        src/chart/opengl/frequencybasedseriesrenderer.h \
-        src/chart/opengl/xyseriesrenderer.h \
-        src/chart/opengl/coherenceseriesrenderer.h \
-        src/chart/opengl/groupdelayseriesrenderer.h \
-        src/chart/opengl/phasedelayseriesrenderer.h \
-        src/chart/opengl/spectrogramseriesrenderer.h \
-        src/chart/opengl/crestfactorseriesrenderer.h \
-        src/chart/opengl/nyquistseriesrenderer.h \
-        src/chart/opengl/levelseriesrenderer.h \
-        src/chart/opengl/stepseriesrenderer.h
-
-    SOURCES += \
-        src/chart/opengl/plotseriescreator.cpp \
-        src/chart/opengl/seriesfbo.cpp \
-        src/chart/opengl/rtaseriesrenderer.cpp \
-        src/chart/opengl/seriesrenderer.cpp \
-        src/chart/opengl/impulseseriesrenderer.cpp \
-        src/chart/opengl/phaseseriesrenderer.cpp \
-        src/chart/opengl/magnitudeseriesrenderer.cpp \
-        src/chart/opengl/frequencybasedseriesrenderer.cpp \
-        src/chart/opengl/xyseriesrenderer.cpp \
-        src/chart/opengl/coherenceseriesrenderer.cpp \
-        src/chart/opengl/groupdelayseriesrenderer.cpp \
-        src/chart/opengl/phasedelayseriesrenderer.cpp \
-        src/chart/opengl/spectrogramseriesrenderer.cpp \
-        src/chart/opengl/crestfactorseriesrenderer.cpp \
-        src/chart/opengl/nyquistseriesrenderer.cpp \
-        src/chart/opengl/levelseriesrenderer.cpp \
-        src/chart/opengl/stepseriesrenderer.cpp
-}
 
 #TODO: finish this
 #unix:!macx:!ios {
@@ -546,14 +452,7 @@ unix:!macx:!ios:CONFIG(release, debug|release) {
     QMAKE_CXXFLAGS_RELEASE += -fno-fast-math
 }
 
-# Special rules for deployment on Linux for AppImage (linuxdeployqt). CI packages with
-# linuxdeploy instead and turns this off with CONFIG+=no_appimage.
-unix:!macx:!ios:CONFIG(release, debug|release):!no_appimage {
-    QMAKE_POST_LINK += $$QMAKE_COPY $$PWD/OpenSoundMeter.desktop $$OUT_PWD/OpenSoundMeter_\\"$$APP_GIT_VERSION\\".desktop
-    QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/icons/white.png $$OUT_PWD
-    QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/linuxdeployosm.sh $$OUT_PWD
-    QMAKE_POST_LINK += && chmod u+x $$OUT_PWD/linuxdeployosm.sh && $$OUT_PWD/linuxdeployosm.sh $$APP_GIT_VERSION $$PWD $$[QT_INSTALL_BINS]
-}
+# Linux AppImage: ./linux-appimage.sh <build dir> after the build (CI does the same)
 
 # developed and tested on Qt 6.12 LTS; 6.8 LTS is the oldest that has the native Controls menu bar
 lessThan(QT_MAJOR_VERSION, 6)|if(equals(QT_MAJOR_VERSION, 6):lessThan(QT_MINOR_VERSION, 8)) {
@@ -574,10 +473,6 @@ macx {
 }
 
 macx {
-    isEqual(GRAPH, "METAL") {
-        QMAKE_POST_LINK += &&
-    }
-
     QMAKE_POST_LINK += plutil -replace NSMicrophoneUsageDescription -string \"Audio measurement\" $${TARGET}.app/Contents/Info.plist
 }
 ios {
@@ -590,7 +485,7 @@ DISTFILES += \
     OpenSoundMeter.desktop \
     README.md \
     future.tasks \
-    linuxdeployosm.sh \
+    linux-appimage.sh \
     list.tasks \
     shaders/coherence.frag \
     shaders/coherence.geom \

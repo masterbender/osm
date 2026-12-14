@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "item.h"
+#include "metatypes.h"
 #include <QJsonArray>
 #include <QMetaProperty>
 
@@ -81,14 +82,14 @@ QJsonObject Item::metaJsonObject(QString propertyName) const
             continue;
         }
 
-        switch (static_cast<int>(property.type())) {
+        switch (remote::typeId(property)) {
 
-        case QVariant::Type::Bool:
+        case QMetaType::Bool:
             object[property.name()]  = property.read(this).toBool();
             break;
 
-        case QVariant::Type::UInt:
-        case QVariant::Type::Int:
+        case QMetaType::UInt:
+        case QMetaType::Int:
         case QMetaType::Long:
             object[property.name()]  = property.read(this).toInt();
             break;
@@ -97,15 +98,15 @@ QJsonObject Item::metaJsonObject(QString propertyName) const
             object[property.name()]  = property.read(this).toFloat();
             break;
 
-        case QVariant::Type::Double:
+        case QMetaType::Double:
             object[property.name()]  = property.read(this).toDouble();
             break;
 
-        case QVariant::Type::String:
+        case QMetaType::QString:
             object[property.name()]  = property.read(this).toString();
             break;
 
-        case QVariant::Type::Color: {
+        case QMetaType::QColor: {
             QJsonObject color;
             color["red"]     = this->color().red();
             color["green"]   = this->color().green();
@@ -114,7 +115,7 @@ QJsonObject Item::metaJsonObject(QString propertyName) const
             object[property.name()]  = color;
             break;
         }
-        case QVariant::Type::UserType: {
+        case QMetaType::User: {
             object[property.name()] = property.read(this).toInt();
         }
         default:

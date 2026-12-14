@@ -19,16 +19,8 @@
 #ifndef SERIESITEM_H
 #define SERIESITEM_H
 
-#ifdef GRAPH_METAL
-#include "chart/metal/seriesitem.h"
-using SeriesItem = Chart::SeriesItem;
-
-#elif defined(GRAPH_OPENGL)
+// plots render with OpenGL: every series is a QQuickFramebufferObject
 #include "seriesfbo.h"
 using SeriesItem = Chart::SeriesFBO;
-
-#else
-#pragma message("GRAPH backend not setted")
-#endif
 
 #endif // SERIESITEM_H

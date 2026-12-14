@@ -216,14 +216,12 @@ GitHub Actions builds every push (`.github/workflows/build.yml`): a Linux AppIma
   - ⬜ Not tried by hand yet: the file dialogs (open, save, import, export).
   - ✅ Windows (WASAPI, ASIO) and Linux (ALSA) build in CI with Qt 6.12. ASIO SDK 2.3.5 needed `ASIOInt32` instead of `long`, and its `asiolist.cpp` is compiled without `UNICODE` (`src/audio/plugins/asiolist_ansi.cpp`). Not yet run on Windows or Linux.
   - ✅ CI: `build.yml` builds with Qt 6.12.1. Windows installs Qt straight from Qt's package index, because aqtinstall can't read the new per-compiler layout of 6.12's Windows repository. Linux packages with `linuxdeploy` and its Qt plugin. The Mac packages use Qt's official binaries rather than Homebrew, because Homebrew's Qt is built for the current macOS (27) and the app would only run there. The Mac jobs built and ran locally with the same steps; on GitHub they still wait for runners.
-  - ⬜ Metal plot backend (`GRAPH_BACKEND=METAL`, off by default): not ported. Port it to RHI or remove it.
+  - ✅ Metal plot backend (`GRAPH_BACKEND=METAL`, off by default) removed: it was never ported to Qt 6, and the OpenGL renderers are the only backend. The `.pro` no longer has a backend switch.
   - ⬜ Later, optional: port the renderers to RHI. Needed once Apple removes OpenGL, or to use Metal on Mac by default.
-  - ⬜ The remote code still uses `QVariant::type()`. It behaves as in Qt 5 but is deprecated: move to `typeId()`.
-- ⬜ Rework the Linux AppImage packaging so it's more reliable, if possible. `linuxdeployosm.sh` runs as a qmake post-link step. It runs `make clean` inside the build. It downloads linuxdeployqt release 6 (2019) on every clean build, and that release only runs with `-unsupported-allow-new-glibc`. It always exits 0, so a failed package goes unnoticed (CI only notices when no AppImage appears). Options:
-  - Move packaging out of the `.pro` into a separate script that fails on errors.
-  - Pin and cache the tool.
-  - Switch to `linuxdeploy` with `linuxdeploy-plugin-qt`, which are still maintained.
-  - Build on the oldest Ubuntu runner, so the AppImage runs on older distributions.
+  - ✅ The remote code uses `QMetaType` ids instead of the deprecated `QVariant::type()` (`src/remote/metatypes.h` folds every user type into `QMetaType::User`, as Qt 5's `UserType` did, so the protocol is unchanged). Not tried with a remote client yet.
+- ✅ Linux AppImage packaging reworked: `linux-appimage.sh <build dir>` packages with `linuxdeploy` and `linuxdeploy-plugin-qt`, stops on any error, and downloads the tools once per build folder. CI runs the same script. The old qmake post-link step and `linuxdeployosm.sh` (linuxdeployqt release 6 from 2019, which always exited 0) are gone.
+  - ⬜ Pin the tool versions (they are linuxdeploy's "continuous" builds).
+  - ⬜ Build on the oldest supported Ubuntu runner, so the AppImage runs on older distributions.
 
 ---
 

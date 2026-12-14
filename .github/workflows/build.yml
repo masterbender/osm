@@ -61,32 +61,14 @@ jobs:
       - name: Build
         run: |
           mkdir build && cd build
-          # no_appimage: skip the .pro's linuxdeployqt step, packaging is done below
-          qmake ../osm/OpenSoundMeter.pro CONFIG+=release CONFIG+=no_appimage
+          qmake ../osm/OpenSoundMeter.pro CONFIG+=release
           make -j"$(nproc)"
 
       - name: Package AppImage
         env:
           # lets linuxdeploy and its plugins run without FUSE on the runner
           APPIMAGE_EXTRACT_AND_RUN: "1"
-          QML_SOURCES_PATHS: ${{ github.workspace }}/osm/qml
-          LINUXDEPLOY_OUTPUT_VERSION: ${{ steps.version.outputs.name }}
-        run: |
-          mkdir -p tools package
-          wget -q -O tools/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          wget -q -O tools/linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
-          chmod +x tools/*
-          export PATH="$PWD/tools:$PATH" QMAKE="$(command -v qmake)"
-          # the desktop file's icon is "white"; AppImage icons may be at most 512 px
-          convert osm/icons/white.png -resize 256x256 package/white.png
-          cd package
-          linuxdeploy --appdir AppDir \
-            --executable ../build/OpenSoundMeter \
-            --desktop-file ../osm/OpenSoundMeter.desktop \
-            --icon-file white.png \
-            --plugin qt --output appimage
-          ls -l *.AppImage
-          mv *.AppImage "../OpenSoundMeter-${{ steps.version.outputs.name }}-linux-x86_64.AppImage"
+        run: osm/linux-appimage.sh build "${{ steps.version.outputs.name }}"
 
       - uses: actions/upload-artifact@v4
         with:

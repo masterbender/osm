@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "sourcelist.h"
+#include "metatypes.h"
 #include "generator.h"
 #include "meta/metabase.h"
 #include "remote/server.h"
@@ -248,14 +249,14 @@ QByteArray Server::tcpCallback([[maybe_unused]] const QHostAddress &&address, co
         for (int i = 0 ; i < targetQObject->metaObject()->propertyCount(); ++i) {
             auto property = targetQObject->metaObject()->property(i);
 
-            switch (static_cast<int>(property.type())) {
+            switch (remote::typeId(property)) {
 
-            case QVariant::Type::Bool:
+            case QMetaType::Bool:
                 object[property.name()]  = property.read(targetQObject).toBool();
                 break;
 
-            case QVariant::Type::UInt:
-            case QVariant::Type::Int:
+            case QMetaType::UInt:
+            case QMetaType::Int:
             case QMetaType::Long:
                 object[property.name()]  = property.read(targetQObject).toInt();
                 break;
@@ -264,15 +265,15 @@ QByteArray Server::tcpCallback([[maybe_unused]] const QHostAddress &&address, co
                 object[property.name()]  = property.read(targetQObject).toFloat();
                 break;
 
-            case QVariant::Type::Double:
+            case QMetaType::Double:
                 object[property.name()]  = property.read(targetQObject).toDouble();
                 break;
 
-            case QVariant::Type::String:
+            case QMetaType::QString:
                 object[property.name()]  = property.read(targetQObject).toString();
                 break;
 
-            case QVariant::Type::Color: {
+            case QMetaType::QColor: {
                 QJsonObject color;
                 if (source) {
                     color["red"]     = source->color().red();
@@ -283,7 +284,7 @@ QByteArray Server::tcpCallback([[maybe_unused]] const QHostAddress &&address, co
                 object[property.name()]  = color;
                 break;
             }
-            case QVariant::Type::UserType: {
+            case QMetaType::User: {
                 object[property.name()] = property.read(targetQObject).toInt();
             }
             default:
@@ -331,28 +332,28 @@ QByteArray Server::tcpCallback([[maybe_unused]] const QHostAddress &&address, co
             }
             auto property = metaObject->property(index);
 
-            switch (static_cast<int>(property.type())) {
-            case QVariant::Type::Bool:
+            switch (remote::typeId(property)) {
+            case QMetaType::Bool:
                 property.write(targetQObject, itemData[field].toBool());
                 break;
 
-            case QVariant::Type::UInt:
-            case QVariant::Type::Int:
+            case QMetaType::UInt:
+            case QMetaType::Int:
             case QMetaType::Long:
                 property.write(targetQObject, itemData[field].toInt());
                 break;
 
 
             case QMetaType::Float:
-            case QVariant::Type::Double:
+            case QMetaType::Double:
                 property.write(targetQObject, itemData[field].toDouble());
                 break;
 
-            case QVariant::Type::String:
+            case QMetaType::QString:
                 property.write(targetQObject, itemData[field].toString());
                 break;
 
-            case QVariant::Type::Color: {
+            case QMetaType::QColor: {
                 auto colorObject = itemData[field].toObject();
                 QColor color(
                     colorObject["red"  ].toInt(0),
@@ -362,7 +363,7 @@ QByteArray Server::tcpCallback([[maybe_unused]] const QHostAddress &&address, co
                 property.write(targetQObject, color);
                 break;
             }
-            case QVariant::Type::UserType:
+            case QMetaType::User:
                 property.write(targetQObject, itemData[field].toInt());
                 break;
             default:

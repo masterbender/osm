@@ -123,7 +123,7 @@ make -j8            # jom or nmake on Windows
 ```
 
 - **Windows ASIO:** to build with ASIO, unpack Steinberg's [ASIO SDK](https://www.steinberg.net/asiosdk) next to the source folder as `../asiosdk`. It's picked up automatically.
-- **Linux:** needs the ALSA development package, plus `CONFIG+=no_appimage` to skip the AppImage step.
+- **Linux:** needs the ALSA development package. To package an AppImage after the build, run `./linux-appimage.sh build` (it downloads linuxdeploy and its Qt plugin, and needs ImageMagick).
 - **CI recipe:** [.github/workflows/build.yml](.github/workflows/build.yml) builds and packages every platform.
 
 ## Credits and licence

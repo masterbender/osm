@@ -48,10 +48,6 @@
 #include "remote/remoteclient.h"
 #include "chart/meterplot.h"
 
-#ifdef GRAPH_METAL
-#include "src/chart/metal/seriesnode.h"
-#endif
-
 #ifndef APP_GIT_VERSION
 #define APP_GIT_VERSION "unknow"
 #endif
@@ -60,9 +56,6 @@ int main(int argc, char *argv[])
 {
     qInstallMessageHandler(logger::messageHandler);
 
-#ifdef GRAPH_METAL
-    QQuickWindow::setSceneGraphBackend(Chart::SeriesNode::chooseRhi());
-#elif defined(GRAPH_OPENGL)
     // Qt 6 picks Metal/Direct3D/Vulkan by default; the plot renderers are OpenGL (QQuickFramebufferObject)
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
@@ -73,7 +66,6 @@ int main(int argc, char *argv[])
     surfaceFormat.setMinorVersion(3);
     surfaceFormat.setProfile(QSurfaceFormat::CoreProfile);
     QSurfaceFormat::setDefaultFormat(surfaceFormat);
-#endif
 #endif
 
     QApplication app(argc, argv);
