@@ -110,15 +110,50 @@ jobs:
           git -C osm fetch --tags "$UPSTREAM_URL" || echo "could not fetch upstream tags"
           echo "name=$(git -C osm describe --tags --always)" >> "$GITHUB_OUTPUT"
 
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+      # aqtinstall (install-qt-action) can't read the per-compiler folders Qt 6.12 uses for its
+      # Windows packages yet, so read Qt's own package index instead. The archives come from
+      # download.qt.io and are checked against their published SHA-1.
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
         with:
-          version: ${{ env.QT_VERSION }}
-          host: windows
-          target: desktop
-          arch: win64_msvc2022_64
-          aqtversion: ${{ env.AQT_VERSION }}
-          cache: true
+          path: ${{ github.workspace }}\Qt
+          key: qt-windows-${{ env.QT_VERSION }}-msvc2022_64-v1
+
+      - name: Install Qt
+        shell: pwsh
+        env:
+          QT_DIR: ${{ github.workspace }}\Qt\${{ env.QT_VERSION }}\msvc2022_64
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          if ("${{ steps.qt-cache.outputs.cache-hit }}" -ne "true") {
+              $ver = $env:QT_VERSION -replace '\.', ''
+              $base = "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_$ver/qt6_${ver}_msvc2022_64"
+              $pkg = "qt.qt6.$ver.win64_msvc2022_64"
+              [xml]$index = (Invoke-WebRequest "$base/Updates.xml" -UseBasicParsing).Content
+              $update = $index.Updates.PackageUpdate | Where-Object { $_.Name -eq $pkg }
+              if (-not $update) { throw "$pkg is not in $base/Updates.xml" }
+              # everything but the docs; opengl32sw is the software OpenGL fallback for PCs
+              # without usable OpenGL drivers (Qt 6 has no ANGLE)
+              $archives = ($update.DownloadableArchives -split ',') | ForEach-Object { $_.Trim() } |
+                  Where-Object { $_ -and $_ -notmatch '^qtdoc-' }
+              New-Item -ItemType Directory -Force $env:QT_DIR | Out-Null
+              foreach ($archive in $archives) {
+                  $url = "$base/$pkg/$($update.Version)$archive"
+                  Invoke-WebRequest $url -OutFile $archive
+                  Invoke-WebRequest "$url.sha1" -OutFile "$archive.sha1"
+                  $expected = (Get-Content "$archive.sha1" -Raw).Trim().ToLower()
+                  $actual = (Get-FileHash $archive -Algorithm SHA1).Hash.ToLower()
+                  if ($actual -ne $expected) { throw "SHA-1 mismatch for $archive" }
+                  7z x -y "-o$env:QT_DIR" $archive | Out-Null
+                  if ($LASTEXITCODE -ne 0) { throw "could not extract $archive" }
+                  Remove-Item $archive, "$archive.sha1"
+                  Write-Host "installed $archive"
+              }
+          }
+          "$env:QT_DIR\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          & "$env:QT_DIR\bin\qmake.exe" -query QT_VERSION
+          if ($LASTEXITCODE -ne 0) { throw "qmake does not run" }
 
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
