@@ -377,7 +377,7 @@ win32 {
             src/audio/plugins/asioplugin.cpp \
             $$PWD/../asiosdk/common/asio.cpp \
             $$PWD/../asiosdk/host/asiodrivers.cpp \
-            $$PWD/../asiosdk/host/pc/asiolist.cpp
+            src/audio/plugins/asiolist_ansi.cpp
 
         LIBS += Advapi32.lib
     }

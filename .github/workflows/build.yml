@@ -240,6 +240,9 @@ jobs:
         run: |
           cd build
           macdeployqt OpenSoundMeter.app -qmldir=../osm/qml -always-overwrite
+          # macdeployqt copies the whole QtQuick QML tree, LocalStorage and its SQL driver
+          # plugins included; OSM uses no SQL, and the drivers link to absent client libraries
+          rm -rf OpenSoundMeter.app/Contents/PlugIns/sqldrivers
           # macdeployqt rewrites the binaries, which breaks their signatures; Apple Silicon
           # won't start unsigned code, so sign ad hoc (there is no Developer ID here)
           codesign --force --deep --sign - --entitlements ../osm/info.entitlements OpenSoundMeter.app
