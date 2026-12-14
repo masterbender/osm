@@ -63,9 +63,9 @@ int main(int argc, char *argv[])
 #ifdef GRAPH_METAL
     QQuickWindow::setSceneGraphBackend(Chart::SeriesNode::chooseRhi());
 #elif defined(GRAPH_OPENGL)
-    QQuickWindow::setSceneGraphBackend(QSGRendererInterface::OpenGL);
+    // Qt 6 picks Metal/Direct3D/Vulkan by default; the plot renderers are OpenGL (QQuickFramebufferObject)
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QCoreApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
-    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
 #ifdef Q_OS_MACOS
     QSurfaceFormat surfaceFormat;
@@ -125,7 +125,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<SourceModel>("SourceModel", 1, 0, "SourceModel");
     qmlRegisterUncreatableType<SourceList>("SourceModel", 1, 0, "SourceList",
                                            QStringLiteral("SourceList should not be created in QML"));
-    qmlRegisterUncreatableType<Shared::Source>("OpenSoundMeter", 1, 0, "SourceShared",
+    qmlRegisterUncreatableType<Shared::Source>("OpenSoundMeter", 1, 0, "sourceShared",
                                                QStringLiteral("SourceShared should not be created in QML"));
     qmlRegisterType<Settings>("Settings", 1, 0, "Settings");
     qmlRegisterType<Appearance>("OpenSoundMeter", 1, 0, "Appearance");

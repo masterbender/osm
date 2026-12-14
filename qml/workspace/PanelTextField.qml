@@ -18,13 +18,16 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material 2.15
+import QtQuick.Controls.Basic as Basic
 import Theme 1.0
 
 /**
  * Text field in the workspace style (Theme.controlHeight tall), matching the spin boxes.
  * `background: null` gives a bare field, e.g. for editable titles.
+ * Built on the Basic TextField: Qt 6 Material floats the placeholder above the field once
+ * there is text, the Basic one hides it, as Qt 5 did.
  */
-TextField {
+Basic.TextField {
     id: control
 
     implicitWidth: 160

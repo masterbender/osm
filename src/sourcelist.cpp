@@ -206,6 +206,7 @@ void SourceList::clean() noexcept
         emit postItemRemoved();
         item->destroy();
     }
+    emit countChanged();
     m_colorIndex = 3;
 }
 void SourceList::reset() noexcept
@@ -252,6 +253,122 @@ void SourceList::moveToGroup(QUuid targetId, QUuid groupId) noexcept
             group->add(sharedTarget);
         }
     }
+}
+
+SourceList *SourceList::containerOf(const QUuid &id) const noexcept
+{
+    for (auto &item : m_items) {
+        if (!item) {
+            continue;
+        }
+        if (item->uuid() == id) {
+            return const_cast<SourceList *>(this);
+        }
+        if (auto group = std::dynamic_pointer_cast<Source::Group>(item)) {
+            if (auto found = group->sourceList()->containerOf(id)) {
+                return found;
+            }
+        }
+    }
+    return nullptr;
+}
+
+bool SourceList::moveInto(const QUuid &targetId, const QUuid &groupId) noexcept
+{
+    auto target = getByUUid(targetId);
+    auto from = containerOf(targetId);
+    if (!target || !from) {
+        return false;
+    }
+
+    SourceList *to = this;
+    if (!groupId.isNull()) {
+        auto group = std::dynamic_pointer_cast<Source::Group>(getByUUid(groupId));
+        if (!group || groupId == targetId) {
+            return false;
+        }
+        // a group can't go into one of its own groups
+        if (auto targetGroup = std::dynamic_pointer_cast<Source::Group>(target)) {
+            if (targetGroup->sourceList()->getByUUid(groupId)) {
+                return false;
+            }
+        }
+        to = group->sourceList();
+    }
+    if (from == to) {
+        return false;
+    }
+
+    from->removeItem(target, false);
+    to->appendItem(target, false);
+    return true;
+}
+
+bool SourceList::moveOutOfGroup(const QUuid &targetId) noexcept
+{
+    auto from = containerOf(targetId);
+    if (!from || from == this) {
+        return false;
+    }
+    // a group's list is owned by the group
+    auto owner = qobject_cast<Source::Group *>(from->parent());
+    if (!owner) {
+        return false;
+    }
+    auto outer = containerOf(owner->uuid());
+    if (!outer) {
+        return false;
+    }
+    QUuid outerGroup;
+    if (outer != this) {
+        if (auto outerOwner = qobject_cast<Source::Group *>(outer->parent())) {
+            outerGroup = outerOwner->uuid();
+        } else {
+            return false;
+        }
+    }
+    return moveInto(targetId, outerGroup);
+}
+
+Shared::Source SourceList::newGroupWith(const QUuid &targetId) noexcept
+{
+    auto from = containerOf(targetId);
+    if (!from || !getByUUid(targetId)) {
+        return {};
+    }
+    auto group = from->add<Source::Group>();
+    moveInto(targetId, group.uuid());
+    return group;
+}
+
+namespace {
+void collectGroups(const SourceList *list, int depth, const QUuid &skip, const SourceList *current,
+                   QVariantList &out)
+{
+    for (auto &item : list->items()) {
+        auto group = std::dynamic_pointer_cast<Source::Group>(item);
+        // the moved source itself and everything inside it are no targets
+        if (!group || group->uuid() == skip) {
+            continue;
+        }
+        if (group->sourceList() != current) {
+            out.append(QVariantMap {
+                {"uuid",  QVariant::fromValue(group->uuid())},
+                {"name",  group->name()},
+                {"color", group->color()},
+                {"depth", depth}
+            });
+        }
+        collectGroups(group->sourceList(), depth + 1, skip, current, out);
+    }
+}
+} // namespace
+
+QVariantList SourceList::groupTargets(const QUuid &targetId) const noexcept
+{
+    QVariantList targets;
+    collectGroups(this, 0, targetId, containerOf(targetId), targets);
+    return targets;
 }
 
 int SourceList::indexOf(const Shared::Source &item) const noexcept
@@ -815,6 +932,7 @@ void SourceList::removeItem(const Shared::Source &item, bool deleteItem)
                 item->destroy();
             }
             emit postItemRemoved();
+            emit countChanged();
             break;
         }
     }

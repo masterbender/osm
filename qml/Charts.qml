@@ -15,9 +15,8 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.7
-import QtQuick.Controls 1.4 //SplitView needs exactly 1.4
-import QtQuick.Layouts 1.3
+import QtQuick
+import QtQuick.Controls
 import Theme 1.0
 
 Item {
@@ -32,7 +31,21 @@ Item {
     readonly property int gap: 12
 
     function autoHeight() {
-        first.height = second.height = third.height = (chartsLayout.height - gap * (count - 1)) / count;
+        // the top pane fills what is left, so setting the others is enough
+        second.SplitView.preferredHeight = third.SplitView.preferredHeight
+                = (chartsLayout.height - gap * (count - 1)) / count;
+    }
+
+    /// saved height of pane `n` (1..3), or -1 when there is none
+    function savedHeight(n) {
+        var h = Number(applicationSettings.value("layout/charts/" + n + "/height"));
+        return h > 0 ? h : -1;
+    }
+    function storeHeight(n, pane) {
+        // hidden panes are 0 high: keep the last real height
+        if (pane.visible && pane.height > 0) {
+            applicationSettings.setValue("layout/charts/" + n + "/height", pane.height);
+        }
     }
 
     /// plot object of pane `index` (0 = top), e.g. to open its settings
@@ -93,81 +106,83 @@ Item {
         id: sv
         anchors.fill: parent
         orientation: Qt.Vertical
+        hoverEnabled: true
         readonly property int minimunHeight: 100
 
-         Chart {
-             id: first
-             Layout.fillWidth: true
-             Layout.minimumHeight: sv.minimunHeight
-             Layout.preferredWidth: parent.width
-             Layout.fillHeight: true
-             height: applicationSettings.value("layout/charts/1/height")
-             onHeightChanged: applicationSettings.setValue("layout/charts/1/height", height)
-             type: applicationSettings.value("layout/charts/1/type", "Spectrum")
-             onTypeChanged: applicationSettings.setValue("layout/charts/1/type", type)
+        Chart {
+            id: first
+            SplitView.minimumHeight: sv.minimunHeight
+            SplitView.fillHeight: true
+            onHeightChanged: chartsLayout.storeHeight(1, first)
+            type: applicationSettings.value("layout/charts/1/type", "Spectrum")
+            onTypeChanged: applicationSettings.setValue("layout/charts/1/type", type)
 
-             Component.onCompleted: {
-                 settings = applicationSettings.getGroup("layout/charts/1");
-             }
-         }
+            Component.onCompleted: {
+                settings = applicationSettings.getGroup("layout/charts/1");
+            }
+        }
 
-         Chart {
-             id: second
-             visible: chartsLayout.count > 1
-             Layout.fillWidth: true
-             Layout.minimumHeight: sv.minimunHeight
-             Layout.preferredWidth: parent.width
-             height: applicationSettings.value("layout/charts/2/height")
-             onHeightChanged: applicationSettings.setValue("layout/charts/2/height", height)
-             type: applicationSettings.value("layout/charts/2/type", "Spectrum")
-             onTypeChanged: applicationSettings.setValue("layout/charts/2/type", type)
+        Chart {
+            id: second
+            visible: chartsLayout.count > 1
+            SplitView.minimumHeight: sv.minimunHeight
+            SplitView.preferredHeight: chartsLayout.savedHeight(2)
+            onHeightChanged: chartsLayout.storeHeight(2, second)
+            type: applicationSettings.value("layout/charts/2/type", "Spectrum")
+            onTypeChanged: applicationSettings.setValue("layout/charts/2/type", type)
 
-             Component.onCompleted: {
-                 settings = applicationSettings.getGroup("layout/charts/2");
-             }
-         }
+            Component.onCompleted: {
+                settings = applicationSettings.getGroup("layout/charts/2");
+            }
+        }
 
-         Chart {
-             id: third
-             visible: chartsLayout.count > 2
-             Layout.fillWidth: true
-             Layout.minimumHeight: sv.minimunHeight
-             Layout.preferredWidth: parent.width
-             height: applicationSettings.value("layout/charts/3/height")
-             onHeightChanged: applicationSettings.setValue("layout/charts/3/height", height)
-             type: applicationSettings.value("layout/charts/3/type", "Spectrum")
-             onTypeChanged: applicationSettings.setValue("layout/charts/3/type", type)
+        Chart {
+            id: third
+            visible: chartsLayout.count > 2
+            SplitView.minimumHeight: sv.minimunHeight
+            SplitView.preferredHeight: chartsLayout.savedHeight(3)
+            onHeightChanged: chartsLayout.storeHeight(3, third)
+            type: applicationSettings.value("layout/charts/3/type", "Spectrum")
+            onTypeChanged: applicationSettings.setValue("layout/charts/3/type", type)
 
-             Component.onCompleted: {
-                 settings = applicationSettings.getGroup("layout/charts/3");
-             }
-         }
+            Component.onCompleted: {
+                settings = applicationSettings.getGroup("layout/charts/3");
+            }
+        }
 
-         // the gap between plot cards is the resize handle; a pill shows while it is hovered.
-         // Double click shares the height equally.
-         handleDelegate: Item {
-             height: chartsLayout.gap
+        // the gap between plot cards is the resize handle; a pill shows while it is hovered.
+        // Double click shares the height equally.
+        handle: Item {
+            id: splitHandle
+            implicitHeight: chartsLayout.gap
 
-             Rectangle {
-                 anchors.centerIn: parent
-                 width: 40
-                 height: 4
-                 radius: 2
-                 color: styleData.pressed ? Theme.accent : Theme.borderStrong
-                 visible: styleData.hovered || styleData.pressed
-             }
+            Rectangle {
+                anchors.centerIn: parent
+                width: 40
+                height: 4
+                radius: 2
+                color: splitHandle.SplitHandle.pressed ? Theme.accent : Theme.borderStrong
+                visible: splitHandle.SplitHandle.hovered || splitHandle.SplitHandle.pressed
+            }
 
-             // SplitView puts its own drag MouseArea over the delegate (a sibling in the
-             // handle's Loader), so a MouseArea in here never sees the double click
-             Component.onCompleted: {
-                 var siblings = parent ? parent.children : [];
-                 for (var i = 0; i < siblings.length; i++) {
-                     if (siblings[i] !== this && siblings[i].doubleClicked !== undefined) {
-                         siblings[i].doubleClicked.connect(chartsLayout.autoHeight);
-                     }
-                 }
-             }
-         }
-     }
+            // SplitView grabs the press on a handle for dragging, so a TapHandler or MouseArea
+            // here never sees a double click; detect it from SplitHandle.pressed instead
+            property double lastRelease: 0
+            property bool secondClick: false
+            readonly property bool handlePressed: SplitHandle.pressed
+            onHandlePressedChanged: {
+                var now = Date.now();
+                if (handlePressed) {
+                    secondClick = now - lastRelease < Qt.styleHints.mouseDoubleClickInterval;
+                } else {
+                    lastRelease = secondClick ? 0 : now;
+                    if (secondClick) {
+                        secondClick = false;
+                        Qt.callLater(chartsLayout.autoHeight);
+                    }
+                }
+            }
+        }
+    }
 
 }

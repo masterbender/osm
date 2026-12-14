@@ -1,6 +1,6 @@
 TEMPLATE = app
 
-QT += qml quick quickcontrols2 core
+QT += qml quick quickcontrols2 core widgets
 CONFIG += c++1z
 CONFIG += sdk_no_version_check
 CONFIG += qmltypes
@@ -289,11 +289,15 @@ HEADERS += \
     src/container/array.h
 
 #math
-equals(QT_ARCH, "arm64")|equals(QT_ARCH, "arm") {
-    message("Building for: ARM ($${QT_ARCH})")
+# Qt's official macOS binaries are universal: build one architecture at a time, e.g.
+# qmake QMAKE_APPLE_DEVICE_ARCHS=x86_64, and pick the math for that architecture
+OSM_ARCH = $$QT_ARCH
+macx:!isEmpty(QMAKE_APPLE_DEVICE_ARCHS): OSM_ARCH = $$QMAKE_APPLE_DEVICE_ARCHS
+equals(OSM_ARCH, "arm64")|equals(OSM_ARCH, "arm") {
+    message("Building for: ARM ($${OSM_ARCH})")
     HEADERS += src/armmath.h
 } else {
-    message("Building for: x64")
+    message("Building for: x64 ($${OSM_ARCH})")
     HEADERS += src/math/ssemath.h
     SOURCES += src/math/ssemath.cpp
 }
@@ -340,6 +344,9 @@ ios {
 }
 
 win32 {
+    # M_PI and friends: MSVC defines them only on request (Qt 6 no longer pulls them in)
+    msvc: DEFINES += _USE_MATH_DEFINES
+
     HEADERS += \
         src/audio/plugins/wasapi.h
 
@@ -352,7 +359,9 @@ win32 {
         DEFINES += USE_ASIO
         message("Add ASIO driver Support")
 
+        # the SDK root too: SDK 2.3.5 includes "host/pc/asiolist.h" and "common/iasiodrv.h"
         INCLUDEPATH += \
+            $$PWD/../asiosdk \
             $$PWD/../asiosdk/common \
             $$PWD/../asiosdk/host \
             $$PWD/../asiosdk/host/pc
@@ -368,7 +377,7 @@ win32 {
             src/audio/plugins/asioplugin.cpp \
             $$PWD/../asiosdk/common/asio.cpp \
             $$PWD/../asiosdk/host/asiodrivers.cpp \
-            $$PWD/../asiosdk/host/pc/asiolist.cpp
+            src/audio/plugins/asiolist_ansi.cpp
 
         LIBS += Advapi32.lib
     }
@@ -533,18 +542,22 @@ isEqual(GRAPH, "OPENGL") {
 #    HEADERS += ../libcwrap.h
 #}
 
-# Special rules for deployment on Linux for AppImage
 unix:!macx:!ios:CONFIG(release, debug|release) {
+    QMAKE_CXXFLAGS_RELEASE += -fno-fast-math
+}
+
+# Special rules for deployment on Linux for AppImage (linuxdeployqt). CI packages with
+# linuxdeploy instead and turns this off with CONFIG+=no_appimage.
+unix:!macx:!ios:CONFIG(release, debug|release):!no_appimage {
     QMAKE_POST_LINK += $$QMAKE_COPY $$PWD/OpenSoundMeter.desktop $$OUT_PWD/OpenSoundMeter_\\"$$APP_GIT_VERSION\\".desktop
     QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/icons/white.png $$OUT_PWD
     QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/linuxdeployosm.sh $$OUT_PWD
     QMAKE_POST_LINK += && chmod u+x $$OUT_PWD/linuxdeployosm.sh && $$OUT_PWD/linuxdeployosm.sh $$APP_GIT_VERSION $$PWD $$[QT_INSTALL_BINS]
-
-    QMAKE_CXXFLAGS_RELEASE += -fno-fast-math
 }
 
-!isEqual(QT_MAJOR_VERSION, 5):lessThan(QT_MINOR_VERSION, 15) {
-    error(OpenSoundMeter $$APP_GIT_VERSION  requires Qt 5.15 or newer but Qt $$[QT_VERSION] was detected.)
+# developed and tested on Qt 6.12 LTS; 6.8 LTS is the oldest that has the native Controls menu bar
+lessThan(QT_MAJOR_VERSION, 6)|if(equals(QT_MAJOR_VERSION, 6):lessThan(QT_MINOR_VERSION, 8)) {
+    error(OpenSoundMeter $$APP_GIT_VERSION requires Qt 6.8 or newer but Qt $$[QT_VERSION] was detected.)
 }
 
 FORMS +=

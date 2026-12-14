@@ -18,7 +18,8 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.2
+import QtCore
+import QtQuick.Dialogs
 
 import OpenSoundMeter 1.0
 import Measurement 1.0
@@ -113,14 +114,14 @@ InspectorPage {
 
     FileDialog {
         id: fileDialog
-        selectExisting: false
+        fileMode: FileDialog.SaveFile
         title: "Please choose a file's name"
-        folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
+        currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
         defaultSuffix: page.saveas
         onAccepted: {
             switch (page.saveas) {
                 case "osm":
-                    page.dataObjectData.save(fileDialog.fileUrl);
+                    page.dataObjectData.save(fileDialog.selectedFile);
                     break;
             }
         }

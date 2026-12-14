@@ -57,6 +57,13 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Compact rows for stored traces, math, filters, EQ, windowing, standard lines, groups and remote items (`workspace/SourceRow.qml`): colour line (click to show/hide), name, a short detail (corner frequency, band count, phon, host…), clone/delete on hover, › to open groups and equalizers
 - ✅ Sections: Live measurements · Math & filters · Groups · Stored, with counts. The sections are a view (`SourceModel.sectioned`): the list's own order, used for plotting and saving, is unchanged. Drag-to-reorder works within a section; dropping on a group row still moves a source into the group.
 - ✅ Group drill-down header: back button, colour, name, source count; click for settings, drop a source on it to move it out. Empty groups and equalizers show a hint.
+- ✅ Groups as folders (e.g. "Subwoofer L", "Front R" for stored captures):
+  - ✅ The chevron on a group row expands it in place: its sources show indented below it, along a line in the group's colour; groups nest. The expanded state is saved with the project. › and double click still open the group on its own page.
+  - ✅ Right-click a source: Move to group ▸ (every group, nested ones indented), New group with this source (opens its settings to name it), Move out of group (one level up). Dropping a source on a group row uses the same move, from any level. Not offered for an equalizer's bands.
+  - ✅ A group holding only stored captures is listed under Stored; with live measurements or math in it, under Groups.
+  - ✅ The group's colour line hides or shows all its sources on the plots; a hidden group is dimmed. Fix: a group saved hidden drew its sources again after loading.
+  - ✅ Fixes found on the way: a list's count didn't update when a source was removed; `Source::destroy()` cut QML's `destroyed()` watch (Qt 6 warning).
+  - ✅ Tried by hand on macOS.
 - ⬜ "Open library" link next to "Stored" (depends on phase 6)
 - ✅ Target curve row (`TargetTrace.qml`) in the source-row style under a "Target" heading, below the source list: the colour line shows or hides the curve, the detail is the preset, a click opens its settings and the row is highlighted while they are open. Replaces the Material colour checkbox (`MulticolorCheckBox.qml`, removed).
 
@@ -183,6 +190,43 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 
 ---
 
+## Build & release
+
+GitHub Actions builds every push (`.github/workflows/build.yml`, branch `ci-github-actions`): a Linux AppImage, a Windows x64 zip with ASIO, and macOS dmgs for arm64 and x86_64. A pushed `v*` tag also publishes them as a GitHub Release. The old Travis config is removed.
+
+- 🚧 Verify the GitHub build: get all four jobs green, then install and start each package on a real machine (Linux, Windows with an ASIO interface, Apple Silicon and Intel Mac). Check the version string (taken from upstream's tags), microphone access on macOS, and remote UDP from the ad-hoc signed Mac builds (Local Network privacy blocked it before). Signing and notarizing the Mac builds needs a Developer ID stored as secrets.
+- 🚧 Migrate to Qt 6 (branch `qt6-port`). Target: Qt 6.12 LTS, supported until 2031-09; the `.pro` accepts 6.8 or newer. Qt 5 support is dropped. `dev.sh` uses Homebrew's `qt` and starts the build folder over when the Qt version changes.
+  - ✅ C++: builds on macOS with Qt 6.12.1. Changes:
+    - `widgets` module, `QtOpenGL` headers.
+    - `Q_MOC_INCLUDE` for forward-declared property types.
+    - `QOpenGLVersionFunctionsFactory`.
+    - `setGraphicsApi(OpenGL)`.
+    - `AppLocalDataLocation` (same folder as Qt 5's `DataLocation`).
+    - `QUuid`, `qsizetype` and `QString` fixes.
+    - Fix: `Settings::value()` compared against `QVariant::Invalid`, which is the number 0 in Qt 6. Defaults were never applied, so plot ranges came up as 0 … 0.
+  - ✅ Plot rendering stays OpenGL: the `QQuickFramebufferObject` renderers run as they are, with the scene graph forced to OpenGL. `render()` now sets the GL state it needs, because Qt 6 hands over the scene graph's state as it is.
+  - ✅ QML:
+    - Controls 1 removed: the menu bar is a Controls 2 `MenuBar` with `Action`s, native on macOS; the plot panes use the Controls 2 `SplitView`.
+    - Qt 6 `QtQuick.Dialogs`: `fileMode`, `selectedFile`, `currentFolder`, `selectedColor`.
+    - The cursor label's `DropShadow` became a text outline, so there's no Qt5Compat dependency.
+    - Text fields use the Basic `TextField`/`TextArea`, because Material's floating placeholder would show above filled fields.
+    - `FloatSpinBox` no longer shadows `implicitWidth`.
+  - ✅ Checked on macOS: every source and plot inspector, generator, remote, target, calculator, the command palette, the setup wizard, About, Shortcuts and the confirm dialog open without QML warnings. Screenshots match the Qt 5 build, and RTA curves draw as in Qt 5.
+  - ✅ Tried by hand on macOS (the arm64 dmg from Qt's official binaries): dragging the gap between plots, the colour dialog, the native menu's shortcuts. Double-clicking the gap needed a fix: SplitView takes the press on its handle for dragging, so a `TapHandler` there never saw a double click; it is now detected from `SplitHandle.pressed`.
+  - ⬜ Not tried by hand yet: the file dialogs (open, save, import, export).
+  - ✅ Windows (WASAPI, ASIO) and Linux (ALSA) build in CI with Qt 6.12. ASIO SDK 2.3.5 needed `ASIOInt32` instead of `long`, and its `asiolist.cpp` is compiled without `UNICODE` (`src/audio/plugins/asiolist_ansi.cpp`). Not yet run on Windows or Linux.
+  - ✅ CI: `build.yml` builds with Qt 6.12.1. Windows installs Qt straight from Qt's package index, because aqtinstall can't read the new per-compiler layout of 6.12's Windows repository. Linux packages with `linuxdeploy` and its Qt plugin. The Mac packages use Qt's official binaries rather than Homebrew, because Homebrew's Qt is built for the current macOS (27) and the app would only run there. The Mac jobs built and ran locally with the same steps; on GitHub they still wait for runners.
+  - ⬜ Metal plot backend (`GRAPH_BACKEND=METAL`, off by default): not ported. Port it to RHI or remove it.
+  - ⬜ Later, optional: port the renderers to RHI. Needed once Apple removes OpenGL, or to use Metal on Mac by default.
+  - ⬜ The remote code still uses `QVariant::type()`. It behaves as in Qt 5 but is deprecated: move to `typeId()`.
+- ⬜ Rework the Linux AppImage packaging so it's more reliable, if possible. `linuxdeployosm.sh` runs as a qmake post-link step. It runs `make clean` inside the build. It downloads linuxdeployqt release 6 (2019) on every clean build, and that release only runs with `-unsupported-allow-new-glibc`. It always exits 0, so a failed package goes unnoticed (CI only notices when no AppImage appears). Options:
+  - Move packaging out of the `.pro` into a separate script that fails on errors.
+  - Pin and cache the tool.
+  - Switch to `linuxdeploy` with `linuxdeploy-plugin-qt`, which are still maintained.
+  - Build on the oldest Ubuntu runner, so the AppImage runs on older distributions.
+
+---
+
 ## Known issues
 
 - Fixed during phase 4: `AutoSaver` wrote the autosave pointer back only in memory after loading it, so a crash or failed start later in the session made the next start come up empty. The data itself was never lost. It now flushes right after a successful load.
@@ -198,7 +242,6 @@ Opened from the header's "New session" button, the palette or ⌘⇧N / Ctrl+Shi
 - The minimum window width is **1024 px**. A size saved by an older version is clamped on start. Below 1280 px, where the inspector shares the row with the plots, the sidebar narrows to 230 px.
 - **⌘K / Ctrl+K** opens the command palette (as in the design); the Calculator moved to **⌘⇧K**.
 - The redesign is incremental: the existing source model, plot engine and remote protocol are kept, and the screens are rebuilt on top.
-- Stay on **Qt 5.15** for the refresh. Moving to Qt 6 means porting the Metal/OpenGL plot rendering, which is a separate project.
 - Panels moved into the inspector one at a time; the old `*Properties.qml` files were removed once all of them had an inspector version.
 - The setup wizard adds measurements to the current project; it never removes sources.
 - Stored rows don't show the "stored at" time from the design: automatic snapshot names already end in "@ HH:mm", and the time keeps them unique.

@@ -16,7 +16,6 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 import QtQuick 2.15
-import QtQuick.Controls 1.4
 import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.3
 import QtQml 2.2
@@ -182,9 +181,11 @@ Item {
                     Layout.fillWidth: true
                     sources: group ? group.data.sourceList : sourceList
                     showAdd: !group
+                    // an equalizer's bands stay in it
+                    allowGrouping: !group || (group.data && group.data.objectName === "Group")
                     emptyText: !group || !group.data ? "" :
                                group.data.objectName === "Equalizer" ? qsTr("No bands yet. Set the number of bands in the equalizer's settings.") :
-                               qsTr("No sources here yet. To add one, drag it onto this group in the full list.")
+                               qsTr("No sources here yet. To add one, right-click it in the full list and choose Move to group.")
                 }
             }
         }

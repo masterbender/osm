@@ -45,6 +45,7 @@ QJsonObject Group::toJSON() const noexcept
     auto object = Abstract::Source::toJSON();
 
     object["list"]      = m_sourceList.toJSON();
+    object["expanded"]  = m_expanded;
 
     return object;
 }
@@ -54,6 +55,7 @@ void Group::fromJSON(QJsonObject data, const SourceList *list) noexcept
     Abstract::Source::fromJSON(data, list);
 
     m_sourceList.fromJSON(data["list"].toArray(), list);
+    setExpanded(data["expanded"].toBool(false));
 }
 
 Shared::Source Group::clone() const
@@ -61,8 +63,9 @@ Shared::Source Group::clone() const
     auto cloned = std::make_shared<Group>(parent());
     cloned->setActive(active());
     cloned->setName(name());
+    cloned->setExpanded(expanded());
     for (auto it = m_sourceList.cbegin(); it != m_sourceList.cend(); ++it) {
-        if (it && *it) {
+        if (*it) {
             auto clonedItem = (*it)->clone();
             cloned->m_sourceList.appendItem(clonedItem, true);
         }
@@ -97,6 +100,19 @@ unsigned int Group::size() const
 SourceList *Group::sourceList()
 {
     return &m_sourceList;
+}
+
+bool Group::expanded() const noexcept
+{
+    return m_expanded;
+}
+
+void Group::setExpanded(bool expanded)
+{
+    if (m_expanded != expanded) {
+        m_expanded = expanded;
+        emit expandedChanged();
+    }
 }
 
 } // namespace Source

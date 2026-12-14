@@ -15,90 +15,28 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
-import QtQuick 2.15
-import QtQuick.Controls 1.4
-import QtQml.Models 2.12
-import QtQuick.Controls.Styles 1.4
-import QtQuick.Controls.Material 2.1
+import QtQuick
+import QtQuick.Controls
+import QtQml.Models
 import OpenSoundMeterModule 1.0
 
+// Controls 2 menu bar: native on macOS, drawn in the window (Material style) elsewhere
 MenuBar {
-    id: menuBar;
-    style: MenuBarStyle{
-                background: Rectangle{ color:Material.backgroundColor}
-                itemDelegate: Rectangle {
-                    implicitWidth: menuBarLabel.contentWidth * 1.4
-                    implicitHeight: menuBarLabel.contentHeight * 1.5
-                    color: styleData.selected || styleData.open ? accentColor : backgroundColor
-                    Label {
-                        id:menuBarLabel
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: menuBarLabel.contentHeight/5
-                        color: styleData.selected  || styleData.open ? backgroundColor : foregroundColor
-                        text: formatMnemonic(styleData.text,true)
-                    }
-                }
-                menuStyle: MenuStyle {
-                    frame: Rectangle {
-                        color: backgroundColor
-                        border.width: 0
-                    }
-
-                    //FIXME: Colors doesn't set correctly from Material
-                    itemDelegate {
-                        background: Rectangle {
-                            color:  styleData.selected || styleData.open ? accentColor : backgroundColor
-                            border.width: 0
-                        }
-                        label: Label {
-                            color: styleData.selected ? backgroundColor : foregroundColor
-                            text: formatMnemonic(styleData.text,true)
-                        }
-
-                        submenuIndicator: Text {
-                            text: "\u25ba"
-                            color: styleData.selected  || styleData.open ? accentColor : backgroundColor
-                        }
-
-                        shortcut: Label {
-                            color: styleData.selected ? backgroundColor : foregroundColor
-                            text: styleData.shortcut
-                        }
-
-                        checkmarkIndicator: CheckBox {
-                            checked: styleData.checked
-                        }
-                    }
-                }
-            }
+    id: menuBar
 
     Menu {
         title: qsTr("&File")
-        MenuItem {
+        Action {
             text: qsTr("&New")
             shortcut: StandardKey.New
-            onTriggered: {
-                dialog.title = qsTr("Create new workspace?")
-                dialog.accepted.connect(closeAccepted);
-                dialog.rejected.connect(closeRejected);
-                dialog.open();
-            }
-            function closeAccepted() {
-                applicationWindow.resetProject();
-                closeRejected();
-            }
-            function closeRejected() {
-                applicationWindow.dialog.accepted.disconnect(closeAccepted);
-                applicationWindow.dialog.rejected.disconnect(closeRejected);
-            }
+            onTriggered: applicationWindow.confirmNewProject()
         }
-        MenuItem {
+        Action {
             text: qsTr("&Save")
             shortcut: StandardKey.Save
             onTriggered: saveDialog.open();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Open")
             shortcut: StandardKey.Open
             onTriggered: openDialog.open()
@@ -114,8 +52,8 @@ MenuBar {
                 onProjectFolderChanged: {
                     let folder = recentFilesModel.projectFolder();
                     if (folder) {
-                        openDialog.folder = folder;
-                        saveDialog.folder = folder;
+                        openDialog.currentFolder = folder;
+                        saveDialog.currentFolder = folder;
                     }
                 }
             }
@@ -130,85 +68,87 @@ MenuBar {
             Connections {
                 target: saveDialog
                 function onAccepted() {
-                    recentFilesModel.storeProjectFolder(saveDialog.fileUrl);
+                    recentFilesModel.storeProjectFolder(saveDialog.selectedFile);
                 }
             }
 
             Connections {
                 target: openDialog
                 function onAccepted() {
-                    recentFilesModel.storeProjectFolder(openDialog.fileUrl);
+                    recentFilesModel.storeProjectFolder(openDialog.selectedFile);
                 }
             }
 
             Instantiator {
                 model: recentFilesModel
                 MenuItem {
-                    text: model.fileName
-                    onTriggered: sourceList.load(model.url)
+                    required property string fileName
+                    required property url url
+                    text: fileName
+                    onTriggered: sourceList.load(url)
                 }
-                onObjectAdded: recentFilesMenu.insertItem(index, object);
-                onObjectRemoved: recentFilesMenu.removeItem(object)
+                onObjectAdded: function(index, object) { recentFilesMenu.insertItem(index, object); }
+                onObjectRemoved: function(index, object) { recentFilesMenu.removeItem(object); }
             }
 
             MenuSeparator {
                 visible: recentFilesModel.count > 0
             }
 
-            MenuItem {
-                text: "Clear menu"
+            Action {
+                text: qsTr("Clear menu")
                 enabled: recentFilesModel.count > 0
                 onTriggered: recentFilesModel.clear()
             }
         }
-        MenuItem {
+        Action {
             text: qsTr("&Import")
             shortcut: "Ctrl+I"
             onTriggered: importDialog.open()
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add measurement")
             shortcut: "Ctrl+A"
             onTriggered: sourceList.addMeasurement();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add math source")
             shortcut: "Ctrl+M"
             onTriggered: sourceList.addUnion();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add standard line")
             shortcut: "Ctrl+L"
             onTriggered: sourceList.addStandardLine();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add filter")
             shortcut: "Ctrl+F"
             onTriggered: sourceList.addFilter();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add equalizer")
             shortcut: "Ctrl+E"
             onTriggered: sourceList.addEqualizer();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add windowing")
             shortcut: "Ctrl+W"
             onTriggered: sourceList.addWindowing();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Add Group")
             shortcut: "Ctrl+0"
             onTriggered: sourceList.addGroup();
         }
-        MenuItem {
+        Action {
             text: qsTr("&Show target")
             shortcut: "Ctrl+T"
             checkable: true
             checked: targetTraceModel.show
             onToggled: targetTraceModel.show = checked
         }
-        MenuItem {
+        Action {
             text: qsTr("Quit")
             shortcut: StandardKey.Quit
             onTriggered: applicationWindow.close();
@@ -216,50 +156,39 @@ MenuBar {
     }
     Menu {
         title: qsTr("&View")
-        MenuItem {
-            id: darkModeSelect
+        Action {
             text: qsTr("&Dark Mode")
             shortcut: "Ctrl+D"
             checkable: true
             checked: applicationAppearance.darkMode
-            onCheckedChanged: {
-                applicationAppearance.darkMode = darkModeSelect.checked;
-            }
+            onToggled: applicationAppearance.darkMode = checked
         }
-        MenuItem {
-            id: calculator
+        Action {
             text: qsTr("&Calculator")
             shortcut: "Ctrl+Shift+K"
-            checkable: false
-            onTriggered: {
-                applicationWindow.properiesbar.open(null, "qrc:/workspace/CalculatorInspector.qml");
-            }
+            onTriggered: applicationWindow.properiesbar.open(null, "qrc:/workspace/CalculatorInspector.qml");
         }
-        MenuItem {
-            id: experimentFunctions
+        Action {
             text: qsTr("&Experiment functions")
             checkable: true
             checked: applicationAppearance.experimentFunctions
-            onCheckedChanged: {
-                applicationAppearance.experimentFunctions = experimentFunctions.checked;
-            }
+            onToggled: applicationAppearance.experimentFunctions = checked
         }
     }
 
     Menu {
         title: qsTr("&Help")
-        MenuItem {
+        Action {
             text: qsTr("&Shortcuts")
             shortcut: "F1"
-            checkable: false
             onTriggered: shortcutsPopup.open();
         }
-        MenuItem {
+        Action {
             text: qsTr("About")
-            onTriggered: aboutpopup.open();
             shortcut: "F2"
+            onTriggered: aboutpopup.open();
         }
-        MenuItem {
+        Action {
             text: qsTr("Check for update")
             shortcut: "F3"
             onTriggered: update.show();

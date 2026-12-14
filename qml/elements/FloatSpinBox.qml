@@ -33,7 +33,7 @@ Item {
     property bool editable: true
     property bool indicators: true
     property bool background: true
-    property int implicitWidth: 120
+    implicitWidth: 120
     property int fontSize: Theme.fontSize
     property int bottomPadding: 0
 

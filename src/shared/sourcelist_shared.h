@@ -22,6 +22,7 @@
 #include <QObject>
 
 class SourceList;
+Q_MOC_INCLUDE("sourcelist.h")
 
 namespace Shared {
 

@@ -18,7 +18,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.2
 
 import SourceModel 1.0
 import OpenSoundMeter 1.0

@@ -17,8 +17,10 @@
  */
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.2
+import QtCore
+import QtQuick.Dialogs
 
 import OpenSoundMeter 1.0
 import Theme 1.0
@@ -112,7 +114,8 @@ InspectorPage {
                 border.width: ta.activeFocus ? 2 : 1
             }
 
-            TextArea {
+            // Basic, not Material: Qt 6 Material floats the placeholder above the field once there is text
+            Basic.TextArea {
                 id: ta
                 padding: 8
                 placeholderText: qsTr("notes")
@@ -123,6 +126,9 @@ InspectorPage {
                 color: Theme.text
                 wrapMode: TextEdit.WrapAnywhere
                 selectByMouse: true
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.primaryText
+                placeholderTextColor: Theme.textFaint
                 background: null
                 Keys.onEscapePressed: {
                     focus = false;
@@ -153,29 +159,29 @@ InspectorPage {
 
     FileDialog {
         id: fileDialog
-        selectExisting: false
+        fileMode: FileDialog.SaveFile
         title: "Please choose a file's name"
-        folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
+        currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
         defaultSuffix: page.saveas
         onAccepted: {
             switch (page.saveas) {
                 case "osm":
-                    page.dataObjectData.save(fileDialog.fileUrl);
+                    page.dataObjectData.save(fileDialog.selectedFile);
                     break;
                 case "cal":
-                    page.dataObjectData.saveCal(fileDialog.fileUrl);
+                    page.dataObjectData.saveCal(fileDialog.selectedFile);
                     break;
                 case "txt":
-                    page.dataObjectData.saveTXT(fileDialog.fileUrl);
+                    page.dataObjectData.saveTXT(fileDialog.selectedFile);
                     break;
                 case "csv":
-                    page.dataObjectData.saveCSV(fileDialog.fileUrl);
+                    page.dataObjectData.saveCSV(fileDialog.selectedFile);
                     break;
                 case "frd":
-                    page.dataObjectData.saveFRD(fileDialog.fileUrl);
+                    page.dataObjectData.saveFRD(fileDialog.selectedFile);
                     break;
                 case "wav":
-                    page.dataObjectData.saveWAV(fileDialog.fileUrl);
+                    page.dataObjectData.saveWAV(fileDialog.selectedFile);
                     break;
             }
         }

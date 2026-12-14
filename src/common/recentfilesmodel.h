@@ -22,6 +22,7 @@
 #include <QtQml>
 
 class Settings;
+Q_MOC_INCLUDE("common/settings.h")
 class RecentFilesModel : public QAbstractListModel
 {
     Q_OBJECT

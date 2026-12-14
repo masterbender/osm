@@ -33,6 +33,8 @@ class Group : public Abstract::Source, public Meta::Group
     Q_OBJECT
     Q_PROPERTY(unsigned size READ size  NOTIFY sizeChanged)
     Q_PROPERTY(SourceList *sourceList READ sourceList CONSTANT)
+    /// shown expanded in the source list (its sources indented below it); saved with the project
+    Q_PROPERTY(bool expanded READ expanded WRITE setExpanded NOTIFY expandedChanged)
 
 public:
     explicit                    Group(QObject *parent = nullptr);
@@ -46,15 +48,20 @@ public:
     unsigned                    size() const override;
     SourceList                 *sourceList() override;
 
+    bool                        expanded() const noexcept;
+    void                        setExpanded(bool expanded);
+
 
     QJsonObject toJSON() const noexcept override;
     void        fromJSON(QJsonObject data, const SourceList *list = nullptr) noexcept override;
 
 signals:
     void sizeChanged() override;
+    void expandedChanged();
 
 private:
     SourceList  m_sourceList;
+    bool        m_expanded = false;
 };
 
 } // namespace Source

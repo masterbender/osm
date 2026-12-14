@@ -18,7 +18,8 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
-import QtQuick.Dialogs 1.2
+import QtCore
+import QtQuick.Dialogs
 
 import OpenSoundMeter 1.0
 import Measurement 1.0
@@ -212,11 +213,11 @@ Flickable {
                 }
                 FileDialog {
                     id: calibrationDialog
-                    selectExisting: true
+                    fileMode: FileDialog.OpenFile
                     title: qsTr("Choose a calibration file")
-                    folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
+                    currentFolder: StandardPaths.writableLocation(StandardPaths.HomeLocation)
                     onAccepted: {
-                        dataObjectData.calibration = dataObjectData.loadCalibrationFile(calibrationDialog.fileUrl);
+                        dataObjectData.calibration = dataObjectData.loadCalibrationFile(calibrationDialog.selectedFile);
                         calibrateOn.restore();
                     }
                     onRejected: calibrateOn.restore()

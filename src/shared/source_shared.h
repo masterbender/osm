@@ -27,6 +27,7 @@
 namespace Abstract {
 class Source;
 }
+Q_MOC_INCLUDE("abstract/source.h")
 
 namespace Shared {
 
