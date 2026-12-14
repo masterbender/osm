@@ -178,7 +178,8 @@ jobs:
           mkdir build
           cd build
           qmake ..\osm\OpenSoundMeter.pro
-          jom -f Makefile.Release
+          rem /K: keep going after an error, so one run shows every compile error
+          jom /K /F Makefile.Release
 
       - name: Package
         shell: pwsh

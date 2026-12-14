@@ -344,6 +344,9 @@ ios {
 }
 
 win32 {
+    # M_PI and friends: MSVC defines them only on request (Qt 6 no longer pulls them in)
+    msvc: DEFINES += _USE_MATH_DEFINES
+
     HEADERS += \
         src/audio/plugins/wasapi.h
 
