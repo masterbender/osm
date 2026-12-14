@@ -17,8 +17,9 @@
  */
 import QtQuick 2.0
 import QtQuick.Controls 2.13
+import "qrc:/workspace"
 
-TextField {
+PanelTextField {
     property var target //Shared::Source
 
     placeholderText: qsTr("title")
@@ -27,7 +28,6 @@ TextField {
     ToolTip.visible: hovered
     ToolTip.text: qsTr("title")
 
-    selectByMouse: true
     onFocusChanged: {
         if (focus) {
             selectAll();

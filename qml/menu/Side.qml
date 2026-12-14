@@ -31,8 +31,7 @@ Drawer {
     edge: Qt.RightEdge
 
     function closeAccepted() {
-        applicationWindow.properiesbar.clear();
-        sourceList.reset();
+        applicationWindow.resetProject();
         closeRejected();
     }
     function closeRejected() {
@@ -116,7 +115,7 @@ Drawer {
         ListElement {
             name: qsTr("Calculator")
             onclick: function() {
-                applicationWindow.properiesbar.open(null, "qrc:/Calculator.qml");
+                applicationWindow.properiesbar.open(null, "qrc:/workspace/CalculatorInspector.qml");
             }
             separator: true
         }

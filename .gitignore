@@ -83,3 +83,6 @@ PVS-Studio.cfg
 *.PVS-Studio.cfg
 .pvsconfig
 pvs.log*
+
+# local dev build (dev.sh)
+build-dev/

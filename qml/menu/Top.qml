@@ -85,8 +85,7 @@ MenuBar {
                 dialog.open();
             }
             function closeAccepted() {
-                applicationWindow.properiesbar.clear();
-                sourceList.reset();
+                applicationWindow.resetProject();
                 closeRejected();
             }
             function closeRejected() {
@@ -207,7 +206,7 @@ MenuBar {
             shortcut: "Ctrl+T"
             checkable: true
             checked: targetTraceModel.show
-            onCheckedChanged: targetTraceModel.show = checked
+            onToggled: targetTraceModel.show = checked
         }
         MenuItem {
             text: qsTr("Quit")
@@ -230,10 +229,10 @@ MenuBar {
         MenuItem {
             id: calculator
             text: qsTr("&Calculator")
-            shortcut: "Ctrl+K"
+            shortcut: "Ctrl+Shift+K"
             checkable: false
             onTriggered: {
-                applicationWindow.properiesbar.open(null, "qrc:/Calculator.qml");
+                applicationWindow.properiesbar.open(null, "qrc:/workspace/CalculatorInspector.qml");
             }
         }
         MenuItem {

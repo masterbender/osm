@@ -19,6 +19,7 @@ import QtQuick 2.0
 import QtQuick.Controls 2.1
 import QtQuick.Layouts 1.3
 import QtQuick.Controls.Material 2.1
+import "workspace" as Workspace
 
 Popup {
     id: popup
@@ -195,6 +196,17 @@ Popup {
         onClicked: {
             popup.close();
         }
+    }
+
+    Workspace.PanelCheckBox {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        // iOS never shows the dialog on startup
+        visible: Qt.platform.os !== "ios"
+        text: qsTr("Show on startup")
+        checked: applicationAppearance.showAboutOnStartup
+        onToggled: applicationAppearance.showAboutOnStartup = checked
     }
 }
 /*##^##

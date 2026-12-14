@@ -20,7 +20,9 @@
 
 #include <QTimer>
 #include <QThread>
+#include <QDateTime>
 #include <QtQml>
+#include <atomic>
 
 class SourceList;
 class Settings;
@@ -30,17 +32,21 @@ class AutoSaver : public QObject
     Q_OBJECT
     QML_ELEMENT
     const QString FILE_KEY = "filename";
+    /// when the workspace was last written to the autosave file (invalid until then)
+    Q_PROPERTY(QDateTime lastSaved READ lastSaved NOTIFY lastSavedChanged)
 
 public:
     explicit AutoSaver(Settings *settings, const std::shared_ptr<SourceList> &list);
     ~AutoSaver();
 
     QUrl fileName() const;
+    QDateTime lastSaved() const;
 
     Q_INVOKABLE void save();
     Q_INVOKABLE void stop();
 
 signals:
+    void lastSavedChanged();
 
 private:
     void load();
@@ -49,6 +55,8 @@ private:
     QTimer m_timer;
     QThread m_timerThread;
     std::shared_ptr<SourceList> m_sourceList;
+    // written by the timer thread, read by QML: msecs since epoch, 0 = never
+    std::atomic<qint64> m_lastSaved {0};
 };
 
 #endif // AUTOSAVER_H

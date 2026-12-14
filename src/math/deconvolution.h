@@ -35,10 +35,13 @@ public:
 
     unsigned int maxIndex() const;
     unsigned int size() const;
+    /// |peak| / RMS of the last result: how clearly the peak stands out (about 4-5 for noise)
+    float peakRatio() const;
 
 private:
     unsigned int m_size, m_maxIndex;
     float m_norm;
+    float m_peakRatio;
     Container::array<float> m_data;
     FourierTransform m_fft, m_ifft;
 };

@@ -76,7 +76,7 @@ public:
     QList<QUuid> selected() const;
     void select(const QUuid &source);
     void setSelected(const QList<QUuid> &selected);
-    bool isSelected(const QUuid &source) const;
+    Q_INVOKABLE bool isSelected(const QUuid &source) const;
 
     bool selectAppended() const;
     void setSelectAppended(bool selectAppended);

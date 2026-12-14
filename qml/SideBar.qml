@@ -27,6 +27,8 @@ import SourceModel 1.0
 import OpenSoundMeter 1.0
 import "elements"
 import "source"
+import "workspace"
+import Theme 1.0
 
 /**
  * SideBar
@@ -40,55 +42,34 @@ Item {
     property Item list : sideList
     property int colorIndex: 6;
 
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.surface
+    }
+    Rectangle {
+        anchors.right: parent.right
+        width: 1
+        height: parent.height
+        color: Theme.border
+    }
+
+    Menu {
+        id: addMenu
+        MenuItem { text: qsTr("Measurement");   onTriggered: sourceList.addMeasurement() }
+        MenuItem { text: qsTr("Math source");   onTriggered: sourceList.addUnion() }
+        MenuItem { text: qsTr("Group");         onTriggered: sourceList.addGroup() }
+        MenuSeparator {}
+        MenuItem { text: qsTr("Equalizer");     onTriggered: sourceList.addEqualizer() }
+        MenuItem { text: qsTr("Filter");        onTriggered: sourceList.addFilter() }
+        MenuItem { text: qsTr("Windowing");     onTriggered: sourceList.addWindowing() }
+        MenuItem { text: qsTr("Standard line"); onTriggered: sourceList.addStandardLine() }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        spacing: 5
-
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            DropDown {
-                id: chartsCount
-                Layout.alignment: Qt.AlignHCenter
-                model: ["Single", "Double", "Three"]
-                currentIndex: charts.count - 1
-                onCurrentIndexChanged: {
-                    applicationWindow.charts.count = currentIndex + 1
-                }
-
-                Shortcut {
-                    sequence: "Ctrl+1"
-                    onActivated: chartsCount.currentIndex = 0;
-                }
-                Shortcut {
-                    sequence: "Ctrl+2"
-                    onActivated: chartsCount.currentIndex = 1;
-                }
-                Shortcut {
-                    sequence: "Ctrl+3"
-                    onActivated: chartsCount.currentIndex = 2;
-                }
-                Shortcut {
-                    sequence: "Ctrl+4"
-                    onActivated: {
-                        applicationWindow.charts.autoHeight();
-                    }
-                }
-            }
-            Button {
-                font.family: "Osm"
-                font.pixelSize: 30
-                text: "\uf0C9"
-                flat: true
-                onClicked: applicationWindow.sideMenu.open();
-                visible: applicationAppearance.showMenuBar ? false : true
-            }
-        }
-
-        Generator {}
-
-        TargetTrace {
-            visible: targetTraceModel.show
-        }
+        anchors.margins: 12
+        anchors.rightMargin: 13
+        spacing: 10
 
         StackView {
             id: sideList
@@ -111,42 +92,66 @@ Item {
                 property alias sources : sourcesLayout.sources
                 spacing: 0
 
+                // header of an opened group or equalizer: back, name, source count.
+                // Click opens its settings; dropping a source here moves it out of the group.
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 50
+                    Layout.preferredHeight: 40
+                    Layout.bottomMargin: 8
                     visible: sideList.depth > 1
-                    color: "transparent"
-                    border.color: group && group.data ? group.data.color : "transparent"
+                    radius: Theme.radius
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: group && group.data ? group.data.color : Theme.border
 
                     RowLayout {
-                        height: 50
-                        width: parent.width
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 10
+                        spacing: 8
 
-                        Label {
-                            Layout.preferredWidth: 28+16
-                            font.family: "Osm"
-                            text: "\ue80A"
-                            horizontalAlignment: Qt.AlignHCenter
+                        PanelButton {
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            text: "‹"
+                            font.pixelSize: 16
+                            onClicked: sideList.pop()
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: qsTr("Back to all sources")
+                        }
+
+                        Rectangle {
+                            width: 10; height: 10; radius: 3
+                            color: group && group.data ? group.data.color : "transparent"
                         }
 
                         Label {
                             Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
                             text: group && group.data ? group.data.name : ""
-                            font.bold: true
+                            elide: Text.ElideRight
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            color: Theme.text
                         }
 
+                        Label {
+                            text: group && group.data && group.data.sourceList ? group.data.sourceList.count : ""
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: Theme.textFaint
+                        }
                     }
+
                     TapHandler {
                         onDoubleTapped: sideList.pop();
                         onTapped: {
                             if (group && group.data) {
                                 switch (group.data.objectName) {
                                     case "Group":
-                                        applicationWindow.properiesbar.open(group, "qrc:/source/GroupProperties.qml");
+                                        applicationWindow.properiesbar.open(group, "qrc:/workspace/GroupInspector.qml");
                                         break;
                                     case "Equalizer":
-                                        applicationWindow.properiesbar.open(group, "qrc:/source/EqualizerProperties.qml");
+                                        applicationWindow.properiesbar.open(group, "qrc:/workspace/EqualizerInspector.qml");
                                     break;
                                 }
                             }
@@ -176,6 +181,10 @@ Item {
                     Layout.fillHeight: true
                     Layout.fillWidth: true
                     sources: group ? group.data.sourceList : sourceList
+                    showAdd: !group
+                    emptyText: !group || !group.data ? "" :
+                               group.data.objectName === "Equalizer" ? qsTr("No bands yet. Set the number of bands in the equalizer's settings.") :
+                               qsTr("No sources here yet. To add one, drag it onto this group in the full list.")
                 }
             }
         }
@@ -211,84 +220,17 @@ Item {
             }
         }
 
-        RowLayout {
+        TargetTrace {
             Layout.fillWidth: true
-            Layout.bottomMargin: 8
+            visible: targetTraceModel.show
+        }
 
-            MouseArea {
-                Layout.alignment: Qt.AlignCenter
-                Layout.preferredHeight: aboutButton.height + aboutButton.topPadding + aboutButton.bottomPadding
-                Layout.fillWidth: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    aboutpopup.open();
-                }
-
-                RowLayout {
-                    spacing: 0
-                    anchors.fill: parent
-                    Layout.alignment: Qt.AlignCenter
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    Image {
-                        id: logoImage
-                        source: "qrc:/images/icons/white80.png"
-                        Layout.preferredHeight: 30
-                        Layout.preferredWidth: 30
-                        Layout.alignment: Qt.AlignCenter
-
-                        RotationAnimation on rotation {
-                            id: rotateImage
-                            from: 0
-                            to: 360
-                            duration: 1200
-                        }
-
-                        Timer {
-                            interval: 614657
-                            running: true
-                            repeat: true
-                            onTriggered: rotateImage.start()
-                        }
-                    }
-
-                    Label {
-                        id:aboutButton
-                        text: "ABOUT"
-                        verticalAlignment: Text.AlignVCenter
-                        rightPadding: 8
-                        leftPadding: 8
-                        bottomPadding: 8
-                        topPadding: 8
-                        font.pointSize: 11
-                        Material.foreground: Material.Indigo
-                        height: 48
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-
-            Button {
-                font.family: "Osm"
-                text: "\ue807"
-                flat: true
-
-                PropertiesOpener {
-                   propertiesQml: "qrc:/RemoteProperties.qml"
-                   onClicked: {
-                       open();
-                   }
-                }
-            }
-
-            Item {
-                Layout.preferredWidth: 0.1
-            }
+        PanelButton {
+            Layout.fillWidth: true
+            implicitHeight: 40
+            variant: "dashed"
+            text: qsTr("+ Add source · group · math")
+            onClicked: addMenu.popup()
         }
     }
 }

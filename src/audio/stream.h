@@ -39,6 +39,17 @@ public:
     size_t depth() const;
     void setDepth(const size_t &depth);
 
+    //! frames the device delivers per callback (0 if the plugin doesn't say)
+    unsigned int bufferFrames() const;
+    void setBufferFrames(unsigned int frames);
+
+    //! gaps in the audio since the stream opened; addDropout() is safe from the audio thread
+    unsigned int dropouts() const;
+    void addDropout();
+    //! whether the plugin detects dropouts for this stream at all
+    bool tracksDropouts() const;
+    void setTracksDropouts(bool tracks);
+
 signals:
     void closeMe();
     void sampleRateChanged();
@@ -47,6 +58,9 @@ private:
     Format m_format;
     std::atomic<bool> m_active;
     size_t m_depth;
+    std::atomic<unsigned int> m_bufferFrames;
+    std::atomic<unsigned int> m_dropouts;
+    bool m_tracksDropouts;
 };
 
 } // namespace audio

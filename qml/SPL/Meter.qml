@@ -74,7 +74,7 @@ Rectangle {
     }
 
     Root.PropertiesOpener {
-       propertiesQml: "qrc:/SPL/MeterProperties.qml"
+       propertiesQml: "qrc:/workspace/MeterInspector.qml"
        cursorShape: Qt.PointingHandCursor
        pushObject: {"meter": control.dataSource, "grid": gridRef}
        onClicked: {

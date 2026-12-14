@@ -75,6 +75,7 @@ private:
     QUdpSocket *m_udpSocket;
     QTcpServer *m_tcpServer;
     tcpCallback m_tcpCallback;
+    mutable QSet<QString> m_failedDestinations;
 };
 
 } // namespace remote

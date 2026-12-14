@@ -19,10 +19,17 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.12
 import QtQuick.Controls.Material 2.12
+import Theme 1.0
 
 MenuItem {
     id: control
     property color checkedColor : Material.primaryColor;
+
+    // compact rows to match DropDown
+    implicitHeight: 30
+    topPadding: 0
+    bottomPadding: 0
+    font.pixelSize: Theme.fontSize
 
     Rectangle {
         id: coloredRect

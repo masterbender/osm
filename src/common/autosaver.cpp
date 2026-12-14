@@ -19,6 +19,7 @@
 #include "sourcelist.h"
 #include "settings.h"
 #include "workingfolder.h"
+#include <QFileInfo>
 
 AutoSaver::AutoSaver(Settings *settings, const std::shared_ptr<SourceList> &list) : QObject(),
     m_settings(settings), m_timer(), m_sourceList(list)
@@ -48,6 +49,12 @@ QUrl AutoSaver::fileName() const
     return "file:/" + workingfolder::autosaveFilePath();
 }
 
+QDateTime AutoSaver::lastSaved() const
+{
+    auto msecs = m_lastSaved.load();
+    return msecs ? QDateTime::fromMSecsSinceEpoch(msecs) : QDateTime();
+}
+
 void AutoSaver::load()
 {
     auto file = m_settings->value(FILE_KEY).toUrl();
@@ -60,8 +67,16 @@ void AutoSaver::load()
     m_settings->flush();
     QUrl url(file);
     if (m_sourceList && m_sourceList->load(url)) {
-        //restore if we still alive
+        //restore if we still alive, and write it now: a later crash or failed start
+        //must not lose the pointer to the autosaved session
         m_settings->setValue(FILE_KEY, url);
+        m_settings->flush();
+
+        //the restored session is as recent as its file
+        QFileInfo info(url.toLocalFile());
+        if (info.exists()) {
+            m_lastSaved = info.lastModified().toMSecsSinceEpoch();
+        }
     }
 }
 
@@ -70,6 +85,9 @@ void AutoSaver::save()
     auto url = fileName();
     if (m_sourceList && m_sourceList->save(url)) {
         m_settings->setValue(FILE_KEY, url);
+        m_lastSaved = QDateTime::currentMSecsSinceEpoch();
+        //from the timer thread this reaches QML queued
+        emit lastSavedChanged();
     }
 }
 

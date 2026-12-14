@@ -18,9 +18,12 @@
 #include "sourcemodel.h"
 #include "sourcelist.h"
 #include "source/group.h"
+#include <algorithm>
+#include <numeric>
 
 SourceModel::SourceModel(QObject *parent)
-    : QAbstractListModel(parent), m_list(nullptr), m_filter(),
+    : QAbstractListModel(parent), m_list(nullptr), m_sectioned(false), m_order(), m_moveAnnounced(false),
+      m_sectionCounts(), m_filter(),
       m_addNone(false), m_addAll(false), m_unrollGroups(false),
       m_noneIndex(-1), m_allIndex(-1),
       m_noneTitle("None"), m_allTitle("All")
@@ -31,15 +34,15 @@ int SourceModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid() || !m_list)
         return 0;
-    return m_list->size();
+    return m_order.size();
 }
 
 QVariant SourceModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || !m_list)
+    if (!index.isValid() || !m_list || index.row() >= m_order.size())
         return QVariant();
 
-    auto j = index.row();
+    auto j = m_order[index.row()];
     const Shared::Source &source = m_list->get(j);
     QVariant r = {};
     switch (role) {
@@ -70,6 +73,10 @@ QVariant SourceModel::data(const QModelIndex &index, int role) const
     case ColorRole:
         r.setValue(source ? source->color() : QColor());
         break;
+
+    case SectionRole:
+        r.setValue(section(source));
+        break;
     }
 
     return r;
@@ -91,6 +98,7 @@ QHash<int, QByteArray> SourceModel::roleNames() const
     names[TitleRole]    = "title";
     names[CheckedRole]  = "checked";
     names[ColorRole]    = "color";
+    names[SectionRole]  = "section";
     return names;
 }
 
@@ -125,27 +133,56 @@ void SourceModel::setList(SourceList *list)
         emit listChanged();
     }
 
+    m_order = orderFor(listSections());
+    m_moveAnnounced = false;
+    applyOrder(m_order);
+
     if (m_list) {
-        connect(m_list, &SourceList::preItemAppended, this, [ = ]() {
-            const int index = m_list->size();
-            beginInsertRows(QModelIndex(), index, index);
-        });
+        // The item is already in the list here, but the rows still follow m_order,
+        // so announcing the insert now is consistent for the views.
         connect(m_list, &SourceList::postItemAppended, this, [ = ](auto) {
+            auto order = orderFor(listSections());
+            const int row = order.indexOf(m_list->size() - 1);
+            beginInsertRows(QModelIndex(), row, row);
+            m_order = order;
             endInsertRows();
+            applyOrder(m_order);
         });
 
         connect(m_list, &SourceList::preItemRemoved, this, [ = ](auto uuid) {
-            int index = m_list->getIndexByUUid(uuid);
-            beginRemoveRows(QModelIndex(), index, index);
+            const int row = m_order.indexOf(m_list->getIndexByUUid(uuid));
+            beginRemoveRows(QModelIndex(), row, row);
         });
         connect(m_list, &SourceList::postItemRemoved, this, [ = ]() {
+            m_order = orderFor(listSections());
             endRemoveRows();
+            applyOrder(m_order);
         });
+
+        // SourceList::move takes the item at `from` and inserts it at `to`.
+        // Items keep their section, so this is a single row move here as well.
         connect(m_list, &SourceList::preItemMoved, this, [ = ](int from, int to) {
-            beginMoveRows(QModelIndex(), from, from, QModelIndex(), to);
+            auto ranks = listSections();
+            if (from < 0 || from >= ranks.size() || to < 0 || to >= ranks.size()) {
+                return;
+            }
+            const int moved = ranks.takeAt(from);
+            ranks.insert(to, moved);
+            const auto order = orderFor(ranks);
+
+            const int oldRow = m_order.indexOf(from);
+            const int newRow = order.indexOf(to);
+            m_moveAnnounced = oldRow != newRow;
+            if (m_moveAnnounced) {
+                beginMoveRows(QModelIndex(), oldRow, oldRow, QModelIndex(), newRow > oldRow ? newRow + 1 : newRow);
+            }
         });
         connect(m_list, &SourceList::postItemMoved, this, [ = ]() {
-            endMoveRows();
+            m_order = orderFor(listSections());
+            if (m_moveAnnounced) {
+                m_moveAnnounced = false;
+                endMoveRows();
+            }
         });
 
         connect(m_list, &SourceList::postItemChanged, this, &SourceModel::itemChanged);
@@ -168,17 +205,33 @@ int SourceModel::count() const noexcept
 
 int SourceModel::indexOf(const QUuid &item) const noexcept
 {
-    return m_list->indexOf(item);
+    return rowOf(m_list->indexOf(item));
 }
 
 QUuid SourceModel::get(const int &index) const noexcept
 {
-    return m_list->getUUid(index);
+    return m_list->getUUid(listIndex(index));
 }
 
 Shared::Source SourceModel::getShared(const int &index) const noexcept
 {
-    return m_list->get(index);
+    return m_list->get(listIndex(index));
+}
+
+int SourceModel::listIndex(int row) const noexcept
+{
+    return row >= 0 && row < m_order.size() ? m_order[row] : -1;
+}
+
+int SourceModel::rowOf(int listIndex) const noexcept
+{
+    return listIndex < 0 ? -1 : m_order.indexOf(listIndex);
+}
+
+QString SourceModel::sectionAt(int row) const noexcept
+{
+    const int index = listIndex(row);
+    return index < 0 || !m_list ? QString() : section(m_list->get(index));
 }
 
 void SourceModel::check(const int &index, const bool &checked) noexcept
@@ -273,7 +326,99 @@ void SourceModel::setFilter(const QUuid filter)
 void SourceModel::itemChanged(const Shared::Source &item, const QVector<int> &roles)
 {
     auto index = indexOf(item->uuid());
+    if (index < 0) {
+        return;
+    }
     emit dataChanged(createIndex(index, 0), createIndex(index, 0), roles );
+}
+
+bool SourceModel::sectioned() const noexcept
+{
+    return m_sectioned;
+}
+
+void SourceModel::setSectioned(bool sectioned)
+{
+    if (m_sectioned == sectioned) {
+        return;
+    }
+    beginResetModel();
+    m_sectioned = sectioned;
+    m_order = orderFor(listSections());
+    endResetModel();
+    applyOrder(m_order);
+    emit sectionedChanged();
+}
+
+QVariantMap SourceModel::sectionCounts() const noexcept
+{
+    return m_sectionCounts;
+}
+
+QString SourceModel::section(const Shared::Source &source) noexcept
+{
+    if (!source) {
+        return "math";
+    }
+    const auto type = source->objectName();
+    if (type == "Measurement" || type == "RemoteMeasurement") {
+        return "live";
+    }
+    if (type == "Stored" || type == "RemoteStored") {
+        return "stored";
+    }
+    if (type == "Group" || type == "RemoteGroup") {
+        return "groups";
+    }
+    return "math"; // Union, Windowing, Filter, Equalizer, StandardLine, other remote items
+}
+
+int SourceModel::sectionRank(const QString &section) noexcept
+{
+    if (section == "live")   return 0;
+    if (section == "math")   return 1;
+    if (section == "groups") return 2;
+    return 3;
+}
+
+QVector<int> SourceModel::listSections() const
+{
+    QVector<int> ranks;
+    if (!m_list) {
+        return ranks;
+    }
+    const int size = m_list->size();
+    ranks.reserve(size);
+    for (int i = 0; i < size; ++i) {
+        ranks.append(m_sectioned ? sectionRank(section(m_list->get(i))) : 0);
+    }
+    return ranks;
+}
+
+QVector<int> SourceModel::orderFor(const QVector<int> &ranks) const
+{
+    QVector<int> order(ranks.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&ranks](int a, int b) {
+        return ranks[a] < ranks[b];
+    });
+    return order;
+}
+
+void SourceModel::applyOrder(const QVector<int> &order)
+{
+    if (!m_sectioned || !m_list) {
+        return;
+    }
+    QVariantMap counts;
+    for (auto index : order) {
+        auto key = section(m_list->get(index));
+        counts[key] = counts.value(key, 0).toInt() + 1;
+    }
+    if (counts != m_sectionCounts) {
+        m_sectionCounts = counts;
+        emit sectionCountsChanged();
+    }
 }
 
 bool SourceModel::unrollGroups() const

@@ -15,6 +15,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
+#include <algorithm>
 #include "generator.h"
 
 Generator::Generator(Settings *settings, QObject *parent) : QObject(parent),
@@ -117,6 +118,23 @@ void Generator::setChannels(const QSet<int> &channels)
         Qt::QueuedConnection,
         Q_ARG(QSet<int>, channels)
     );
+}
+
+QVariantList Generator::channelList() const
+{
+    auto set = channels();
+    QList<int> sorted(set.begin(), set.end());
+    std::sort(sorted.begin(), sorted.end());
+    QVariantList list;
+    for (auto channel : sorted) {
+        list << channel;
+    }
+    return list;
+}
+
+void Generator::setChannelList(const QVariantList &channels)
+{
+    setChannels(channels);
 }
 
 void Generator::setChannels(const QList<QVariant> channels)

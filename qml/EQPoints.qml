@@ -126,7 +126,7 @@ Item {
                     eqpoint.beginDrag = Qt.point(eqpoint.x, eqpoint.y);
                     mouseArea.cursorShape = Qt.ClosedHandCursor
 
-                    applicationWindow.properiesbar.open(filterData, "qrc:/source/FilterProperties.qml");
+                    applicationWindow.properiesbar.open(filterData, "qrc:/workspace/FilterInspector.qml");
                 }
                 onReleased:{
                     mouseArea.cursorShape = Qt.OpenHandCursor

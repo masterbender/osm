@@ -96,6 +96,7 @@ signals:
     void minChanged(float);
     void maxChanged(float);
     void unitChanged(QString);
+    void limitsChanged();
 
 private:
     float fromPeriodicValue(const float &value) const noexcept;

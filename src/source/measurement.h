@@ -84,12 +84,27 @@ class Measurement : public Abstract::Source, public Meta::Measurement
     Q_PROPERTY(bool calibration READ calibration WRITE setCalibration NOTIFY calibrationChanged)
 
     Q_PROPERTY(Meta::Measurement::InputFilter inputFilter READ inputFilter WRITE setInputFilter NOTIFY inputFilterChanged)
+    Q_PROPERTY(bool trackDelay READ trackDelay WRITE setTrackDelay NOTIFY trackDelayChanged REVISION NO_API_REVISION)
+
+    //audio stream state, for the status bar
+    Q_PROPERTY(unsigned int bufferFrames READ bufferFrames NOTIFY audioFormatChanged REVISION NO_API_REVISION)
+    Q_PROPERTY(bool tracksDropouts READ tracksDropouts NOTIFY audioFormatChanged REVISION NO_API_REVISION)
+    Q_PROPERTY(unsigned int dropouts READ dropouts NOTIFY dropoutsChanged REVISION NO_API_REVISION)
+
+    //coherence averaged over 20 Hz – 20 kHz, each octave counting the same (0…1)
+    Q_PROPERTY(float coherenceAverage READ coherenceAverage NOTIFY coherenceAverageChanged REVISION NO_API_REVISION)
 
 public:
     explicit Measurement(QObject *parent = nullptr);
     ~Measurement() override;
 
     static const unsigned int TIMER_INTERVAL = 80; //ms = 12.5 per sec
+
+    // Track delay: follow the estimate only when it is clear and stable
+    static constexpr float TRACK_MIN_PEAK_RATIO = 10.f;    // correlation peak vs. its RMS (20 dB)
+    static constexpr long  TRACK_MIN_CHANGE     = 2;       // samples: ignore ±1 sample jitter
+    static constexpr unsigned int TRACK_AGREEMENTS = 2;    // estimates in a row within ±1 sample
+    static constexpr unsigned int TRACK_HOLDOFF    = 2;    // estimates skipped after a change
 
     Shared::Source clone() const override;
 
@@ -111,6 +126,14 @@ public:
     long estimated() const noexcept;
     long estimatedDelta() const noexcept;
 
+    bool trackDelay() const noexcept;
+    void setTrackDelay(bool track);
+
+    unsigned int bufferFrames() const noexcept;
+    bool tracksDropouts() const noexcept;
+    unsigned int dropouts() const noexcept;
+    float coherenceAverage() const noexcept;
+
     bool calibration() const noexcept;
     bool calibrationLoaded() const noexcept;
     void setCalibration(bool c) noexcept;
@@ -120,6 +143,7 @@ public:
     void setDeviceId(const audio::DeviceInfo::Id &deviceId);
     QString deviceName() const;
     void selectDevice(const QString &name);
+    void convertLegacyLoop();
 
     Q_INVOKABLE void applyAutoGain(const float reference) override;
     Q_INVOKABLE void destroy() override final;
@@ -147,6 +171,7 @@ private:
 
     audio::DeviceInfo::Id m_deviceId;
     audio::Stream *m_audioStream;
+    std::mutex m_streamMutex;   // guards m_audioStream for transform(); writeData() checks it unguarded, as before
 
     Settings *m_settings;
     Mode m_currentMode;
@@ -155,8 +180,22 @@ private:
     int m_workingDelay;
     unsigned int m_delayFinderCounter;
     long m_estimatedDelay;
+    std::atomic<bool> m_trackDelay {false};
+    unsigned int m_trackHoldoff = 0, m_trackAgreements = 0;
+    long m_trackCandidate = 0;
+    void trackDelayStep();
     bool m_error;
     std::atomic<bool>       m_onReset;
+
+    std::atomic<unsigned int> m_bufferFrames {0};
+    std::atomic<bool> m_tracksDropouts {false};
+    // gaps reported by the audio stream, plus times the analysis fell so far behind
+    // that the input buffer overflowed
+    std::atomic<unsigned int> m_dropouts {0};
+    unsigned int m_overruns = 0;
+    bool m_overflowing = false;
+    std::atomic<float> m_coherenceAverage {NAN};
+    void updateCoherenceAverage();
 
     Container::Circular<float> m_data, m_reference, m_loopBuffer;
     struct Meters {
@@ -195,7 +234,6 @@ private:
     std::pair<std::shared_ptr<math::Filter>, std::shared_ptr<math::Filter>> m_inputFilters;
 
     void updateAudio();
-    void checkChannels();
 
 signals:
     void audioFormatChanged();
@@ -204,6 +242,9 @@ signals:
     void levelChanged();
     void referenceLevelChanged();
     void estimatedChanged();
+    void trackDelayChanged(bool);
+    void dropoutsChanged();
+    void coherenceAverageChanged();
     void errorChanged(bool);
     void calibrationChanged(bool);
     void calibrationLoadedChanged(bool);

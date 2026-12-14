@@ -19,7 +19,7 @@
 
 namespace audio {
 
-Stream::Stream(const Format &format) : QObject(), m_active(true), m_depth(2)
+Stream::Stream(const Format &format) : QObject(), m_active(true), m_depth(2), m_bufferFrames(0), m_dropouts(0), m_tracksDropouts(false)
 {
     m_format = format;
 }
@@ -54,6 +54,36 @@ size_t Stream::depth() const
 void Stream::setDepth(const size_t &depth)
 {
     m_depth = depth;
+}
+
+unsigned int Stream::bufferFrames() const
+{
+    return m_bufferFrames;
+}
+
+void Stream::setBufferFrames(unsigned int frames)
+{
+    m_bufferFrames = frames;
+}
+
+unsigned int Stream::dropouts() const
+{
+    return m_dropouts;
+}
+
+void Stream::addDropout()
+{
+    ++m_dropouts;
+}
+
+bool Stream::tracksDropouts() const
+{
+    return m_tracksDropouts;
+}
+
+void Stream::setTracksDropouts(bool tracks)
+{
+    m_tracksDropouts = tracks;
 }
 
 } // namespace audio

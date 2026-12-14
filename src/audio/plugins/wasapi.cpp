@@ -295,6 +295,7 @@ Stream *WasapiPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction &mo
         endpoint->open(QIODevice::ReadOnly);
 
         stream = new Stream(streamFormat);
+        stream->setBufferFrames(bufferSizeInFrames);
         QThread *audioEndpointThread = QThread::create(
         [renderClient, endpoint, streamReadyEvent, client, bufferSizeInFrames, bytesPerFrame]() {
             BYTE *data;
@@ -335,12 +336,15 @@ Stream *WasapiPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction &mo
 
         endpoint->open(QIODevice::WriteOnly);
         stream = new Stream(streamFormat);
+        stream->setBufferFrames(bufferSizeInFrames);
+        stream->setTracksDropouts(true);
 
         QThread *audioEndpointThread = QThread::create(
         [stream, captureClient, endpoint, streamReadyEvent, client, bytesPerFrame]() {
             BYTE *data;
             UINT32 availableFramesCount;
             DWORD flags;
+            bool firstPacket = true;
 
             while (endpoint->isOpen() && (WaitForSingleObject(streamReadyEvent, 1000) == WAIT_OBJECT_0)) {
                 checkStatus(captureClient->GetNextPacketSize(&availableFramesCount), "GetNextPacketSize");
@@ -348,6 +352,11 @@ Stream *WasapiPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction &mo
                     continue;
                 }
                 if (checkStatus(captureClient->GetBuffer(&data, &availableFramesCount, &flags, NULL, NULL), "GetBuffer")) {
+                    // the first packet after Start() may carry the flag without a real gap
+                    if ((flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY) && !firstPacket) {
+                        stream->addDropout();
+                    }
+                    firstPacket = false;
                     if (!(flags & AUDCLNT_BUFFERFLAGS_SILENT)) {
                         endpoint->write(reinterpret_cast<char *>(data), availableFramesCount * bytesPerFrame);
                     }

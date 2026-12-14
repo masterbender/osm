@@ -35,6 +35,10 @@ class SourceModel : public QAbstractListModel
     Q_PROPERTY(QString noneTitle READ noneTitle WRITE setNoneTitle)
     Q_PROPERTY(QString allTitle READ allTitle WRITE setAllTitle)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    /// Present the rows grouped by section (live, math, groups, stored) without changing
+    /// the list's own order. Row numbers then differ from list indexes: use listIndex()/rowOf().
+    Q_PROPERTY(bool sectioned READ sectioned WRITE setSectioned NOTIFY sectionedChanged)
+    Q_PROPERTY(QVariantMap sectionCounts READ sectionCounts NOTIFY sectionCountsChanged)
 
 public:
     explicit SourceModel(QObject *parent = nullptr);
@@ -45,6 +49,7 @@ public:
         TitleRole   = Qt::UserRole + 2,
         CheckedRole = Qt::UserRole + 3,
         ColorRole   = Qt::UserRole + 4,
+        SectionRole = Qt::UserRole + 5,
     };
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -59,6 +64,10 @@ public:
     Q_INVOKABLE int indexOf(const QUuid &item) const noexcept;
     Q_INVOKABLE QUuid get(const int &index) const noexcept;
     Q_INVOKABLE Shared::Source getShared(const int &index) const noexcept;
+
+    Q_INVOKABLE int listIndex(int row) const noexcept;
+    Q_INVOKABLE int rowOf(int listIndex) const noexcept;
+    Q_INVOKABLE QString sectionAt(int row) const noexcept;
 
     Q_INVOKABLE void check(const int &index, const bool &checked) noexcept;
     Q_INVOKABLE int checkedCount() const;
@@ -85,6 +94,12 @@ public:
     bool unrollGroups() const;
     void setUnrollGroups(bool newUnrollGroups);
 
+    bool sectioned() const noexcept;
+    void setSectioned(bool sectioned);
+    QVariantMap sectionCounts() const noexcept;
+
+    static QString section(const Shared::Source &source) noexcept;
+
 public slots:
     void itemChanged(const Shared::Source &, const QVector<int> &roles);
 
@@ -98,9 +113,20 @@ signals:
 
     void unrollGroupsChanged();
     void countChanged();
+    void sectionedChanged();
+    void sectionCountsChanged();
 
 private:
+    static int sectionRank(const QString &section) noexcept;
+    QVector<int> listSections() const;
+    QVector<int> orderFor(const QVector<int> &ranks) const;
+    void applyOrder(const QVector<int> &order);
+
     SourceList *m_list;
+    bool m_sectioned;
+    QVector<int> m_order;           // row -> list index
+    bool m_moveAnnounced;           // beginMoveRows was called for the pending list move
+    QVariantMap m_sectionCounts;
     QUuid m_filter;
     bool m_addNone, m_addAll, m_unrollGroups;
     int m_noneIndex, m_allIndex;

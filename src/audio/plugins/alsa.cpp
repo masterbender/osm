@@ -198,6 +198,8 @@ Stream *AlsaPlugin::open(const DeviceInfo::Id &id, const Plugin::Direction &mode
     device->setKeepAlive();
 
     auto stream = new Stream(device->format());
+    stream->setBufferFrames(ALSA_BUFFER_SIZE);
+    stream->setTracksDropouts(true);
     endpoint->open(mode == Input ? QIODevice::WriteOnly : QIODevice::ReadOnly);
     connect(stream, &Stream::closeMe, device, [endpoint, stream, device]() {
         if (endpoint->isOpen()) {
@@ -318,7 +320,10 @@ bool AlsaPCMDevice::start()
             }
             if (frameCount < 0) {
                 switch (-frameCount) {
-                case EPIPE:
+                case EPIPE: // overrun (capture) or underrun (playback)
+                    for (auto it = m_callbacks.keyBegin(); it != m_callbacks.keyEnd(); ++it) {
+                        (*it)->addDropout();
+                    }
                     snd_pcm_prepare(handle);
                     break;
                 case ESTRPIPE:

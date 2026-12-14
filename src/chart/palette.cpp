@@ -27,17 +27,18 @@ Palette::Palette(QObject *parent):
 }
 void Palette::initColors() noexcept
 {
+    // keep in sync with qml/Theme.qml (raised surface, grid and text colors)
     if (m_darkMode) {
-        m_lineColor         = QColor(255, 255, 255, 40);
-        m_cursorLineColor   = QColor("#607D8B");
-        m_centerLineColor   = QColor(255, 255, 255, 128);
-        m_textColor         = QColor(255, 255, 255, 255);
-        m_backgroundColor   = QColor(Qt::black);
+        m_lineColor         = QColor(255, 255, 255, 24);
+        m_cursorLineColor   = QColor("#E7EAEE");
+        m_centerLineColor   = QColor("#3A414B");
+        m_textColor         = QColor("#9BA4B0");
+        m_backgroundColor   = QColor("#15181D");
     } else {
-        m_lineColor         = QColor(0, 0, 0, 25);
-        m_cursorLineColor   = QColor("#B0BEC5");
-        m_centerLineColor   = QColor(0, 0, 0, 128);
-        m_textColor         = QColor(0, 0, 0, 255);
+        m_lineColor         = QColor(0, 0, 0, 22);
+        m_cursorLineColor   = QColor("#5B6470");
+        m_centerLineColor   = QColor(0, 0, 0, 110);
+        m_textColor         = QColor("#5B6470");
         m_backgroundColor   = QColor(Qt::white);
     }
     m_cursorLineColor.setAlpha(128);

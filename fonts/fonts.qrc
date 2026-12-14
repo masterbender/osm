@@ -1,9 +1,12 @@
 <RCC>
     <qresource prefix="/fonts">
         <file>osm.ttf</file>
-        <file>Roboto/Bold.ttf</file>
-        <file>Roboto/BoldItalic.ttf</file>
-        <file>Roboto/Italic.ttf</file>
-        <file>Roboto/Regular.ttf</file>
+        <file>Inter/Inter-Regular.ttf</file>
+        <file>Inter/Inter-Italic.ttf</file>
+        <file>Inter/Inter-Medium.ttf</file>
+        <file>Inter/Inter-SemiBold.ttf</file>
+        <file>Inter/Inter-Bold.ttf</file>
+        <file>JetBrainsMono/JetBrainsMono-Regular.ttf</file>
+        <file>JetBrainsMono/JetBrainsMono-Bold.ttf</file>
     </qresource>
 </RCC>

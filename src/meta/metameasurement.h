@@ -65,6 +65,10 @@ public:
     void setMode(QVariant mode);
     QString modeName() const;
 
+    /// Channel value for the generator loop (no device has this many inputs).
+    /// Any channel the device doesn't have also reads the loop; qml/workspace/Channels.js mirrors it.
+    static constexpr unsigned int LOOP_CHANNEL = 0xFFFF;
+
     unsigned int dataChanel() const;
     void setDataChanel(unsigned int dataChanel);
 

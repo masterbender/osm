@@ -98,7 +98,18 @@ bool Network::sendUDP(const QByteArray &data, const QString &host, quint16 port)
     QHostAddress destination = (!host.isNull() ? QHostAddress(host) : QHostAddress(QHostAddress::Broadcast));
 
     qint64 sent = m_udpSocket->writeDatagram(data, destination, port);
-    return (sent == data.size());
+    bool ok = (sent == data.size());
+
+    // Log each failing destination once, and again once it works, not on every hello.
+    // A common cause on macOS is Local Network privacy blocking an ad-hoc signed build.
+    auto key = destination.toString();
+    if (!ok && !m_failedDestinations.contains(key)) {
+        m_failedDestinations.insert(key);
+        qWarning() << "couldn't send UDP to" << key << port << ":" << m_udpSocket->errorString();
+    } else if (ok && m_failedDestinations.remove(key)) {
+        qInfo() << "UDP to" << key << port << "works again";
+    }
+    return ok;
 }
 
 void Network::newTCPConnection()

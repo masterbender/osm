@@ -73,6 +73,9 @@ Measurement::Measurement(QObject *parent) : Abstract::Source(parent), Meta::Meas
         selectDevice(   m_settings->reactValue<Measurement, QString>(           "device",       this,
                                                                                 &Measurement::deviceNameChanged,        deviceName()).toString());
     }
+    // saved settings may hold the old Loop index; a new measurement's default reference
+    // (In 2) is Loop on a one-input device, as it always was
+    convertLegacyLoop();
     setTimeDomainSize(static_cast<unsigned int>(pow(2, 12)));
 
     updateFftPower();
@@ -141,6 +144,7 @@ QJsonObject Measurement::toJSON() const noexcept
     data["deviceName"]      = deviceName();
     data["mode"]            = mode();
     data["inputFilters"]    = static_cast<int>(inputFilter());
+    data["trackDelay"]      = trackDelay();
 
     QJsonObject calibration;
     calibration["enabled"] = m_enableCalibration;
@@ -180,7 +184,9 @@ void Measurement::fromJSON(QJsonObject data, const SourceList *list) noexcept
     setWindowFunctionType(data["window.type"     ].toInt(m_windowFunctionType));
     setPolarity(         data["polarity"         ].toBool(polarity()));
     selectDevice(        data["deviceName"       ].toString(deviceName()));
+    convertLegacyLoop();
     setInputFilter(      data["inputFilters"     ].toInt(inputFilter()));
+    setTrackDelay(       data["trackDelay"       ].toBool(false));
 
     QJsonObject calibration = data["calibration"].toObject();
     if (!calibration.isEmpty()) {
@@ -369,6 +375,32 @@ void Measurement::selectDevice(const QString &name)
     setDeviceId(id);
 }
 
+/**
+ * Older versions stored Loop as the index right after the device's last input, so its meaning
+ * changed with the device. When the device is present, turn that index into LOOP_CHANNEL.
+ * Without the device the index is kept; it still reads the loop and shows as a missing input.
+ */
+void Measurement::convertLegacyLoop()
+{
+    const auto devices = audio::Client::getInstance()->getDeviceList();
+    for (const auto &device : devices) {
+        if (device.id() != deviceId()) {
+            continue;
+        }
+        const auto inputs = static_cast<unsigned int>(device.inputChannels().size());
+        if (inputs == 0) {
+            return;
+        }
+        if (dataChanel() == inputs) {
+            setDataChanel(LOOP_CHANNEL);
+        }
+        if (referenceChanel() == inputs) {
+            setReferenceChanel(LOOP_CHANNEL);
+        }
+        return;
+    }
+}
+
 void Measurement::applyAutoGain(const float reference)
 {
     setGain(reference - level(Weighting::A, Meter::Slow) + gain());
@@ -474,6 +506,8 @@ void Measurement::writeData(const char *data, qint64 len)
     float sample;
     auto totalChanels = m_audioStream->format().channelCount;
     unsigned int currentChanel = 0;
+    // A channel the device doesn't have (LOOP_CHANNEL, or a channel kept from another device)
+    // reads the generator loop. The stored index is never rewritten, so switching back restores it.
     bool forceRef = referenceChanel() >= totalChanels;
     bool forceData = dataChanel() >= totalChanels;
     float loopSample = 0;
@@ -511,6 +545,11 @@ void Measurement::writeData(const char *data, qint64 len)
         offset += 4;
     }
 
+    // the analysis didn't read the buffer in time: older samples were overwritten
+    if (m_data.collected() > m_data.size() && !m_overflowing) {
+        m_overflowing = true;
+        ++m_overruns;
+    }
 }
 void Measurement::transform()
 {
@@ -542,12 +581,40 @@ void Measurement::transform()
     }
     m_dataFT.transform();
     m_deconvolution.transform(&m_dataFT);
+    bool finderUpdated = false;
     if ((++m_delayFinderCounter % 25) == 0) {
         m_delayFinder.transform(nullptr);
         m_delayFinderCounter = 0;
+        finderUpdated = true;
     }
+    m_overflowing = false;
     averaging();
+    if (finderUpdated) {
+        trackDelayStep();
+    }
+
+    auto percent = [this]() {
+        auto value = m_coherenceAverage.load();
+        return std::isfinite(value) ? std::lround(100 * value) : -1L;
+    };
+    auto oldCoherence = percent();
+    updateCoherenceAverage();
+    bool coherenceChanged = (percent() != oldCoherence);
+
+    auto dropouts = m_overruns;
+    {
+        std::lock_guard<std::mutex> guard(m_streamMutex);
+        dropouts += (m_audioStream ? m_audioStream->dropouts() : 0);
+    }
+    bool dropoutsChanged = (dropouts != m_dropouts);
+    m_dropouts = dropouts;
     unlock();
+    if (coherenceChanged) {
+        emit coherenceAverageChanged();
+    }
+    if (dropoutsChanged) {
+        emit this->dropoutsChanged();
+    }
     emit readyRead();
     emit levelChanged();
     emit referenceLevelChanged();
@@ -687,8 +754,8 @@ Shared::Source Measurement::store()
         "offset: " + QString("%1").arg(offset(), 0, 'f', 2) + "dB \n" +
         deviceName() + " " +
         QString::number(sampleRate() / 1000.f, 'f', 1) + "kHz " +
-        QString(" R: %1").arg(referenceChanel() + 1) +
-        QString(" M: %1").arg(dataChanel() + 1) +
+        QString(" R: %1").arg(referenceChanel() == LOOP_CHANNEL ? QStringLiteral("Loop") : QString::number(referenceChanel() + 1)) +
+        QString(" M: %1").arg(dataChanel() == LOOP_CHANNEL ? QStringLiteral("Loop") : QString::number(dataChanel() + 1)) +
         (polarity() ? " polarity inversed" : "") +
         (calibration() ? " calibrated" : "") + " \n" +
         "Window: " + WindowFunction::name(m_windowFunctionType) + "\t" +
@@ -727,6 +794,110 @@ Shared::Source Measurement::clone() const
 
     return std::static_pointer_cast<Abstract::Source>(cloned);
 }
+bool Measurement::trackDelay() const noexcept
+{
+    return m_trackDelay;
+}
+
+void Measurement::setTrackDelay(bool track)
+{
+    if (m_trackDelay == track) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> guard(m_dataMutex);
+        m_trackDelay = track;
+        m_trackAgreements = 0;
+        m_trackHoldoff = 0;
+    }
+    emit trackDelayChanged(track);
+}
+unsigned int Measurement::bufferFrames() const noexcept
+{
+    return m_bufferFrames;
+}
+bool Measurement::tracksDropouts() const noexcept
+{
+    return m_tracksDropouts;
+}
+unsigned int Measurement::dropouts() const noexcept
+{
+    return m_dropouts;
+}
+float Measurement::coherenceAverage() const noexcept
+{
+    return m_coherenceAverage;
+}
+void Measurement::updateCoherenceAverage()
+{
+    // Weight each bin by the width it covers on a log axis, so every octave counts the
+    // same, as on the plots. Called with the data locked.
+    constexpr float FROM = 20.f, TO = 20000.f;
+    double sum = 0, weights = 0;
+    auto size = frequencyDomainSize();
+    for (unsigned int i = 0; i < size; ++i) {
+        auto f = m_ftdata[i].frequency;
+        if (f < FROM || f > TO) {
+            continue;
+        }
+        auto lower = (i > 0 ? m_ftdata[i - 1].frequency : f);
+        auto upper = (i + 1 < size ? m_ftdata[i + 1].frequency : f);
+        if (lower <= 0 || upper <= lower) {
+            continue;
+        }
+        auto coherence = m_ftdata[i].coherence;
+        if (!std::isfinite(coherence)) {
+            continue;   // e.g. a silent reference: 0 / 0
+        }
+        double w = std::log(upper / lower);
+        sum += w * coherence;
+        weights += w;
+    }
+    // NaN: nothing to average, the card shows no chip
+    m_coherenceAverage = (weights > 0 ? static_cast<float>(sum / weights) : NAN);
+}
+
+/**
+ * Called from the timer thread with the data locked, after each delay-finder update.
+ * Applies the estimate when the correlation peak is clear, two estimates in a row agree and
+ * the change is more than jitter. After a change the next estimates still see audio from
+ * before the shift, so they are skipped.
+ */
+void Measurement::trackDelayStep()
+{
+    if (!m_trackDelay) {
+        return;
+    }
+    if (m_trackHoldoff > 0) {
+        --m_trackHoldoff;
+        m_trackAgreements = 0;
+        return;
+    }
+    const long delta = estimatedDelta();
+    if (m_delayFinder.peakRatio() < TRACK_MIN_PEAK_RATIO || std::abs(delta) < TRACK_MIN_CHANGE) {
+        m_trackAgreements = 0;
+        return;
+    }
+    if (m_trackAgreements > 0 && std::abs(delta - m_trackCandidate) <= 1) {
+        ++m_trackAgreements;
+    } else {
+        m_trackAgreements = 1;
+        m_trackCandidate = delta;
+    }
+    if (m_trackAgreements < TRACK_AGREEMENTS) {
+        return;
+    }
+    m_trackAgreements = 0;
+    m_trackHoldoff = TRACK_HOLDOFF;
+    const int target = static_cast<int>(estimated());
+    // the delay belongs to the main thread (QML bindings, settings)
+    QMetaObject::invokeMethod(this, [this, target]() {
+        if (m_trackDelay) {
+            setDelay(target);
+        }
+    }, Qt::QueuedConnection);
+}
+
 long Measurement::estimated() const noexcept
 {
     if (m_estimatedDelay > m_delayFinder.size() / 2) {
@@ -855,13 +1026,27 @@ void Measurement::applyCalibration()
 }
 void Measurement::updateAudio()
 {
-    if (m_audioStream) {
-        m_input.close();
-        m_audioStream->disconnect(this);
-        m_audioStream->close();
+    audio::Stream *stream;
+    {
+        // transform() reads the stream's dropout count: clear the pointer before it is deleted
+        std::lock_guard<std::mutex> guard(m_streamMutex);
+        stream = m_audioStream;
+        m_audioStream = nullptr;
     }
-    m_audioStream = nullptr;
-    checkChannels();
+    if (stream) {
+        m_input.close();
+        stream->disconnect(this);
+        stream->close();
+    }
+    m_bufferFrames = 0;
+    m_tracksDropouts = false;
+    // no lock: setActive() calls this with the data locked, and no audio arrives now
+    m_overruns = 0;
+    m_overflowing = false;
+    if (m_dropouts != 0) {
+        m_dropouts = 0;
+        emit dropoutsChanged();
+    }
     if (active()) {
         std::async([this]() {
             audio::Format format = audio::Client::getInstance()->deviceInputFormat(m_deviceId);
@@ -869,27 +1054,22 @@ void Measurement::updateAudio()
             m_input.setCallback([this](const char *buffer, qint64 size) {
                 writeData(buffer, size);
             });
-            m_audioStream = audio::Client::getInstance()->openInput(m_deviceId, &m_input, format);
-            if (!m_audioStream) {
+            auto stream = audio::Client::getInstance()->openInput(m_deviceId, &m_input, format);
+            if (!stream) {
                 setError();
                 return;
             }
-            connect(m_audioStream, &audio::Stream::sampleRateChanged, this, &Measurement::onSampleRateChanged);
+            {
+                std::lock_guard<std::mutex> guard(m_streamMutex);
+                m_audioStream = stream;
+            }
+            connect(stream, &audio::Stream::sampleRateChanged, this, &Measurement::onSampleRateChanged);
+            m_bufferFrames = stream->bufferFrames();
+            m_tracksDropouts = stream->tracksDropouts();
             emit audioFormatChanged();
         });
     }
 }
-void Measurement::checkChannels()
-{
-    audio::Format format = audio::Client::getInstance()->deviceInputFormat(m_deviceId);
-    if (m_referenceChanel > format.channelCount) {
-        setReferenceChanel(format.channelCount - 1);
-    }
-    if (m_dataChanel > format.channelCount) {
-        setDataChanel(format.channelCount - 1);
-    }
-}
-
 void Measurement::destroy()
 {
     setActive(false);

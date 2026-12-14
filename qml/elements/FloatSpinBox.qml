@@ -17,6 +17,7 @@
  */
 import QtQuick 2.0
 import QtQuick.Controls 2.2
+import Theme 1.0
 
 Item {
     id: floatspinbox
@@ -33,23 +34,26 @@ Item {
     property bool indicators: true
     property bool background: true
     property int implicitWidth: 120
-    property int fontSize: spinbox.font.pixelSize
-    property int bottomPadding: spinbox.bottomPadding
+    property int fontSize: Theme.fontSize
+    property int bottomPadding: 0
 
     property string units: ""
     width: spinbox.width
     height: spinbox.height
+    implicitHeight: spinbox.implicitHeight
 
-    onValueChanged: {
-        spinbox.updateValue();
-    }
+    /*
+    Emitted when the user changes the value (steppers, wheel, keys, typed text).
+    `value` itself is never assigned from inside, so a `value: data.x` binding
+    keeps following data changed elsewhere (palette, remote, other panels).
+    Write the data in onValueModified, not in onValueChanged.
+    */
+    signal valueModified(real value)
 
-    onUnitsChanged: {
-        //force update
-        var v = value;
-        value ++;
-        value = v;
-    }
+    onValueChanged: spinbox.updateValue()
+    onScaleChanged: spinbox.updateValue()
+    onDecimalsChanged: spinbox.updateValue()
+    onUnitsChanged: spinbox.refreshText()
 
     SelectableSpinBox {
         id: spinbox
@@ -58,6 +62,7 @@ Item {
         anchors.fill: parent
         font.pixelSize: fontSize
         bottomPadding: floatspinbox.bottomPadding
+        indicators: floatspinbox.indicators
 
         /*
         value changes before a component is completed while applying limits (from and to)
@@ -67,29 +72,39 @@ Item {
             completed = true;
             value = Math.round(floatspinbox.value * floatspinbox.scale * Math.pow(10, floatspinbox.decimals));
 
-            //if indicators is true use default value
-            if (!indicators) {
-                down.indicator.width = 0;
-                up.indicator.height = 0;
-                spacing = 0;
-            }
             if (!floatspinbox.background) {
                 spinbox.background = null
             }
         }
 
         function updateValue() {
+            if (!completed) {
+                return;
+            }
             var newValue = Math.round(floatspinbox.value * floatspinbox.scale * Math.pow(10, floatspinbox.decimals));
             if (spinbox.value != newValue) {
                 spinbox.value = newValue;
             }
         }
 
-        onValueChanged: function() {
-            if (completed) {
-                floatspinbox.value = value / (floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
+        // displayText only follows value changes; step away and back to redraw the units
+        function refreshText() {
+            if (!completed) {
+                return;
             }
+            var v = spinbox.value;
+            spinbox.value = (v + 1 <= Math.max(spinbox.from, spinbox.to)) ? v + 1 : v - 1;
+            spinbox.value = v;
         }
+
+        onValueModified: {
+            floatspinbox.valueModified(value / (floatspinbox.scale * Math.pow(10, floatspinbox.decimals)));
+            // show what the data accepted (it may clamp or ignore the edit)
+            updateValue();
+        }
+        // a new range can clamp the shown value: take it from the outer value again
+        onFromChanged: updateValue()
+        onToChanged: updateValue()
         from:       Math.round(floatspinbox.min * floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
         to:         Math.round(floatspinbox.max * floatspinbox.scale * Math.pow(10, floatspinbox.decimals))
         stepSize:   Math.round(floatspinbox.step * Math.pow(10, floatspinbox.decimals))

@@ -18,19 +18,21 @@
 import QtQuick 2.7
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material 2.1
-import QtQuick.Layouts 1.1
+import QtQuick.Layouts 1.15
 import QtQuick.Window 2.2
 import QtQuick.Controls 1.4
 import QtQuick.Dialogs 1.2
 import SourceModel 1.0
 import OpenSoundMeter 1.0
 
+import Theme 1.0
 import "menu" as Menu
+import "workspace" as Workspace
 
 ApplicationWindow {
     id:applicationWindow
 
-    property alias properiesbar: bottomtab
+    property alias properiesbar: panelOpener
     property alias charts: charts
     property alias dataSourceList : righttab
     property alias message : message
@@ -39,7 +41,8 @@ ApplicationWindow {
     property string backgroundColor: Material.backgroundColor
     property string accentColor: Material.accent
     property string foregroundColor: Material.foreground
-    readonly property bool narrowWindow: width < 1024
+    /// below this width the inspector shares the row with the plots: the sidebar narrows
+    readonly property bool narrowWindow: width < 1280
 
     visible: true
     flags: Qt.Window
@@ -51,8 +54,9 @@ ApplicationWindow {
 
         var mainwindowSettings = applicationSettings.getGroup("mainwindow");
 
-        width   = mainwindowSettings.value("width", minimumWidth);
-        height  = mainwindowSettings.value("height", minimumHeight);
+        // a size saved by an older version can be below the current minimum
+        width   = Math.max(minimumWidth, Number(mainwindowSettings.value("width", minimumWidth)));
+        height  = Math.max(minimumHeight, Number(mainwindowSettings.value("height", minimumHeight)));
         x       = mainwindowSettings.value("x", (Screen.width  - width)  / 2);
         y       = mainwindowSettings.value("y", (Screen.height - height) / 2);
 
@@ -61,18 +65,163 @@ ApplicationWindow {
         applicationWindow.onXChanged.connect(function() {applicationSettings.setValue("mainwindow/x", x)});
         applicationWindow.onYChanged.connect(function() {applicationSettings.setValue("mainwindow/y", y)});
     }
-    minimumWidth: 768
+    minimumWidth: 1024
     minimumHeight: 540
     visibility: applicationAppearance.visibility
-    color: applicationAppearance.darkMode ? Material.backgroundColor : "#FFFFFF"
+    color: Theme.background
     Material.theme: applicationAppearance.darkMode ? Material.Dark : Material.Light
-    Material.accent: Material.Indigo
+    Material.accent: Theme.accent
+    Material.background: Theme.raised
+    Material.foreground: Theme.text
 
     Rectangle {
-        color: applicationAppearance.darkMode ? Material.backgroundColor : "#ECECEC"
-        height: applicationWindow.height
         anchors.fill: parent
+        color: Theme.background
         z: -1
+    }
+
+    Binding {
+        target: Theme
+        property: "dark"
+        value: applicationAppearance.darkMode
+    }
+
+    /// view presets shown as tabs in the header and in the command palette
+    readonly property var viewPresets: [
+        { name: qsTr("Transfer"),    types: ["Magnitude", "Phase", "Impulse"] },
+        { name: qsTr("Impulse"),     types: ["Impulse", "Step"] },
+        { name: qsTr("RTA"),         types: ["Spectrum"] },
+        { name: qsTr("Spectrogram"), types: ["Spectrogram", "Spectrum"] },
+        { name: qsTr("SPL"),         types: ["Numeric", "Level"] }
+    ]
+
+    /// views saved with "+" in the header ([{name, types}]), kept in the app settings
+    property var userViews: loadUserViews()
+    function loadUserViews() {
+        try {
+            var list = JSON.parse(applicationSettings.value("views/user", "[]"));
+            return Array.isArray(list) ? list.filter(function (v) {
+                return v && typeof v.name === "string" && Array.isArray(v.types) && v.types.length > 0;
+            }) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    function storeUserViews(list) {
+        userViews = list;
+        applicationSettings.setValue("views/user", JSON.stringify(list));
+    }
+    /// adds a view, or replaces the layout of the one with the same name
+    function saveUserView(name, types) {
+        var list = userViews.slice();
+        var view = { name: name, types: types.slice(0, 3) };
+        var i = list.findIndex(function (v) { return v.name === name; });
+        if (i >= 0) {
+            list[i] = view;
+        } else {
+            list.push(view);
+        }
+        storeUserViews(list);
+    }
+    function renameUserView(index, name) {
+        var list = userViews.slice();
+        if (index < 0 || index >= list.length) {
+            return;
+        }
+        // a rename onto another view's name replaces that view
+        list = list.filter(function (v, i) { return i === index || v.name !== name; });
+        index = list.indexOf(userViews[index]);
+        list[index] = { name: name, types: list[index].types };
+        storeUserViews(list);
+    }
+    function removeUserView(index) {
+        storeUserViews(userViews.filter(function (v, i) { return i !== index; }));
+    }
+
+    // project title in the header
+    property string projectTitle: qsTr("Untitled project")
+    /// "opened 10:42" / "saved 10:42" for a project file; empty while the workspace has none
+    /// (the title then reads "Untitled project", so the subtitle is just the autosave)
+    property string projectStatus: ""
+    readonly property string projectSubtitle: (projectStatus ? projectStatus + " · " : "") + autosaveText(autoSaver.lastSaved)
+    function shortTime(date) {
+        var today = new Date();
+        return date.toDateString() === today.toDateString()
+                ? Qt.formatTime(date, "hh:mm")
+                : Qt.formatDateTime(date, "d MMM hh:mm");
+    }
+    function autosaveText(date) {
+        return date && !isNaN(date.getTime())
+                ? qsTr("autosaved %1").arg(shortTime(date))
+                : qsTr("autosave on");
+    }
+    function setProject(url, verb) {
+        var path = url ? url.toString() : "";
+        if (!path) {
+            return;
+        }
+        var name = decodeURIComponent(path.substring(path.lastIndexOf("/") + 1)).replace(/\.osm$/i, "");
+        projectTitle = name;
+        projectStatus = verb + " " + shortTime(new Date());
+    }
+    Connections {
+        target: sourceList
+        function onLoaded(url) {
+            applicationWindow.setProject(url, qsTr("opened"));
+        }
+    }
+
+    function confirmNewProject() {
+        dialog.title = qsTr("Create new workspace?");
+        dialog.accepted.connect(newProjectAccepted);
+        dialog.rejected.connect(newProjectDone);
+        dialog.open();
+    }
+    /// empty workspace, no project file (menus, header and setup wizard)
+    function resetProject() {
+        properiesbar.clear();
+        sourceList.reset();
+        projectTitle = qsTr("Untitled project");
+        projectStatus = "";
+    }
+    function newProjectAccepted() {
+        resetProject();
+        newProjectDone();
+    }
+    function newProjectDone() {
+        dialog.accepted.disconnect(newProjectAccepted);
+        dialog.rejected.disconnect(newProjectDone);
+    }
+
+    // live measurement summary for the header and status bar (polled: sources have no aggregate signal)
+    property int liveCount: 0
+    property int measurementCount: 0
+    property var focusedMeasurement: null
+    Timer {
+        interval: 500
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            var live = 0, total = 0, first = null, focused = null;
+            for (var i = 0; i < sourceList.count; i++) {
+                var source = sourceList.get(i);
+                var data = source ? source.data : null;
+                if (!data || data.objectName !== "Measurement") {
+                    continue;
+                }
+                total++;
+                if (data.active) live++;
+                if (!first) first = data;
+            }
+            var selected = sourceList.selected;
+            if (selected && selected.data && selected.data.objectName === "Measurement") {
+                focused = selected.data;
+            }
+            applicationWindow.liveCount = live;
+            applicationWindow.measurementCount = total;
+            applicationWindow.focusedMeasurement = focused ? focused : first;
+        }
     }
 
     property bool askBeforeClose : true
@@ -108,35 +257,116 @@ ApplicationWindow {
 
     menuBar: (applicationAppearance.showMenuBar ? topMenu : null)
 
-    GridLayout {
+    ColumnLayout {
         anchors.fill: parent
-        flow: Qt.LeftToRight
-        columns: 2
-        columnSpacing: 0
-        rowSpacing: 0
+        spacing: 0
 
-        //Charts area
-        Charts {
-            id: charts
+        Workspace.Header {
+            id: header
+            Layout.fillWidth: true
+            projectTitle: applicationWindow.projectTitle
+            projectSubtitle: applicationWindow.projectSubtitle
+            liveCount: applicationWindow.liveCount
+            measurementCount: applicationWindow.measurementCount
+            chartsItem: charts
+            viewPresets: applicationWindow.viewPresets
+            userViews: applicationWindow.userViews
+            onSaveViewRequested: applicationWindow.saveUserView(name, types)
+            onRenameViewRequested: applicationWindow.renameUserView(index, name)
+            onRemoveViewRequested: applicationWindow.removeUserView(index)
+            onPaletteRequested: commandPalette.open()
+            onAboutRequested: aboutpopup.open()
+            onMenuRequested: sideMenu.open()
+            onGeneratorPropertiesRequested: panelOpener.open(undefined, "qrc:/workspace/GeneratorInspector.qml")
+            onNewSessionRequested: setupWizard.open()
+        }
+
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            spacing: 0
+
+            SideBar {
+                id: righttab
+                Layout.fillHeight: true
+                Layout.preferredWidth: applicationWindow.narrowWindow ? 230 : 270
+            }
+
+            Charts {
+                id: charts
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 12
+            }
+
+            Workspace.Inspector {
+                id: workspaceInspector
+                Layout.fillHeight: true
+                Layout.preferredWidth: 320
+                visible: hasContent || applicationWindow.width >= 1280
+                onCloseRequested: panelOpener.reset()
+            }
         }
 
-        SideBar {
-            id: righttab
-            Layout.fillHeight: true
-            Layout.rowSpan: applicationWindow.narrowWindow ? 1 : 2
-            width: 200
-        }
-
-        //Properties area
-        PropetiesBar {
-            id: bottomtab
-            height: 120
+        Workspace.StatusBar {
             Layout.fillWidth: true
-            Layout.columnSpan: applicationWindow.narrowWindow ? 2 : 1
+            measurement: applicationWindow.focusedMeasurement
+            sourceCount: sourceList.count
+            onRemoteRequested: panelOpener.open(undefined, "qrc:/workspace/RemoteInspector.qml")
         }
+    }
 
+    PanelOpener {
+        id: panelOpener
+        inspector: workspaceInspector
+    }
+
+    Workspace.CommandPalette {
+        id: commandPalette
+        chartsItem: charts
+        viewPresets: applicationWindow.viewPresets
+        userViews: applicationWindow.userViews
+        onSaveViewRequested: header.openSaveView(null)
+        onRemoveViewRequested: applicationWindow.removeUserView(index)
+        propertiesBar: panelOpener
+    }
+
+    Workspace.SetupWizard {
+        id: setupWizard
+        chartsItem: charts
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+N"
+        context: Qt.ApplicationShortcut
+        onActivated: setupWizard.visible ? setupWizard.close() : setupWizard.open()
+    }
+
+    Shortcut {
+        sequence: "Ctrl+K"
+        context: Qt.ApplicationShortcut
+        onActivated: commandPalette.visible ? commandPalette.close() : commandPalette.open()
+    }
+
+    // moved here from SideBar / Generator, which no longer host these controls
+    Shortcut {
+        sequence: "Ctrl+1"
+        onActivated: charts.count = 1
+    }
+    Shortcut {
+        sequence: "Ctrl+2"
+        onActivated: charts.count = 2
+    }
+    Shortcut {
+        sequence: "Ctrl+3"
+        onActivated: charts.count = 3
+    }
+    Shortcut {
+        sequence: "Ctrl+4"
+        onActivated: charts.autoHeight()
+    }
+    Shortcut {
+        sequence: "Ctrl+G"
+        onActivated: header.generator.enabled = !header.generator.enabled
     }
 
     About {
@@ -145,7 +375,8 @@ ApplicationWindow {
         y: 100
         width: applicationWindow.width - 200
         height: applicationWindow.height - 200
-        visible: applicationAppearance.showAboutOnStartup
+        // open once; the dialog's own "Show on startup" box only affects the next start
+        Component.onCompleted: if (applicationAppearance.showAboutOnStartup) open()
     }
 
     Updater {
@@ -179,7 +410,11 @@ ApplicationWindow {
         folder: (typeof shortcuts !== 'undefined' ? shortcuts.home : Filesystem.StandardFolder.Home)
         defaultSuffix: "osm"
         nameFilters: ["Open Sound Meter (*.osm)"]
-        onAccepted: sourceList.save(saveDialog.fileUrl);
+        onAccepted: {
+            if (sourceList.save(saveDialog.fileUrl)) {
+                applicationWindow.setProject(saveDialog.fileUrl, qsTr("saved"));
+            }
+        }
     }
 
     FileDialog {
