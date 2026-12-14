@@ -1,8 +1,8 @@
 name: Build
 
-# Builds Open Sound Meter for Linux, Windows (with ASIO) and macOS (Apple Silicon and Intel).
-# Every push uploads the packages as workflow artifacts; a pushed v* tag also publishes them
-# as a GitHub Release.
+# Builds Open Sound Meter with Qt 6.12 LTS for Linux, Windows (with ASIO) and macOS (Apple
+# Silicon and Intel). Every push uploads the packages as workflow artifacts; a pushed v* tag
+# also publishes them as a GitHub Release.
 
 on:
   push:
@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  QT_VERSION: "5.15.2"
+  QT_VERSION: "6.12.1"
+  AQT_VERSION: ">=3.3.0"
   # Redirects to the latest ASIO SDK zip. The SDK is dual-licensed, Steinberg's own
   # license or GPLv3; Open Sound Meter is GPLv3, so it is used under the GPLv3.
   ASIO_SDK_URL: "https://www.steinberg.net/asiosdk"
@@ -24,7 +25,7 @@ env:
 jobs:
   linux:
     name: Linux x86_64
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,34 +46,52 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: linux
           target: desktop
-          arch: gcc_64
+          arch: linux_gcc_64
+          aqtversion: ${{ env.AQT_VERSION }}
           cache: true
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libgl1-mesa-dev libasound2-dev \
-            libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
-            libxcb-render-util0 libxcb-xinerama0 libxcb-xinput0 libxcb-xfixes0 libxcb-shape0
+          sudo apt-get install -y build-essential libgl1-mesa-dev libasound2-dev imagemagick \
+            libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0 \
+            libxcb-xinput0
 
-      - name: Build and package AppImage
-        env:
-          # lets linuxdeployqt and appimagetool run without FUSE on the runner
-          APPIMAGE_EXTRACT_AND_RUN: "1"
+      - name: Build
         run: |
           mkdir build && cd build
-          qmake ../osm/OpenSoundMeter.pro CONFIG+=release
-          # the release link step runs linuxdeployosm.sh, which builds the AppImage;
-          # linuxdeployqt refuses to bundle with these set
-          unset QTDIR QT_PLUGIN_PATH QML2_IMPORT_PATH LD_LIBRARY_PATH
+          # no_appimage: skip the .pro's linuxdeployqt step, packaging is done below
+          qmake ../osm/OpenSoundMeter.pro CONFIG+=release CONFIG+=no_appimage
           make -j"$(nproc)"
+
+      - name: Package AppImage
+        env:
+          # lets linuxdeploy and its plugins run without FUSE on the runner
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          QML_SOURCES_PATHS: ${{ github.workspace }}/osm/qml
+          LINUXDEPLOY_OUTPUT_VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          mkdir -p tools package
+          wget -q -O tools/linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q -O tools/linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x tools/*
+          export PATH="$PWD/tools:$PATH" QMAKE="$(command -v qmake)"
+          # the desktop file's icon is "white"; AppImage icons may be at most 512 px
+          convert osm/icons/white.png -resize 256x256 package/white.png
+          cd package
+          linuxdeploy --appdir AppDir \
+            --executable ../build/OpenSoundMeter \
+            --desktop-file ../osm/OpenSoundMeter.desktop \
+            --icon-file white.png \
+            --plugin qt --output appimage
           ls -l *.AppImage
-          mv *.AppImage "OpenSoundMeter-${{ steps.version.outputs.name }}-linux-x86_64.AppImage"
+          mv *.AppImage "../OpenSoundMeter-${{ steps.version.outputs.name }}-linux-x86_64.AppImage"
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-x86_64
-          path: build/OpenSoundMeter-*.AppImage
+          path: OpenSoundMeter-*.AppImage
           if-no-files-found: error
 
   windows:
@@ -97,7 +116,8 @@ jobs:
           version: ${{ env.QT_VERSION }}
           host: windows
           target: desktop
-          arch: win64_msvc2019_64
+          arch: win64_msvc2022_64
+          aqtversion: ${{ env.AQT_VERSION }}
           cache: true
 
       - name: Set up MSVC
@@ -144,18 +164,13 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    # Qt's macOS binaries are universal, so both architectures build on the Apple Silicon
+    # runner; the Intel build is cross-compiled
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        arch: [arm64, x86_64]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -168,22 +183,27 @@ jobs:
           git -C osm fetch --tags "$UPSTREAM_URL" || echo "could not fetch upstream tags"
           echo "name=$(git -C osm describe --tags --always)" >> "$GITHUB_OUTPUT"
 
-      # Qt's own 5.15 binaries are Intel-only and don't link against current macOS SDKs,
-      # so both architectures use Homebrew's qt@5, the same Qt as dev.sh
-      # (deprecated by Homebrew; disabled from 2027-05-19).
       - name: Install Qt
-        run: brew install qt@5
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          aqtversion: ${{ env.AQT_VERSION }}
+          cache: true
 
       - name: Build
         run: |
           mkdir build && cd build
-          "$(brew --prefix qt@5)/bin/qmake" ../osm/OpenSoundMeter.pro CONFIG+=release
+          qmake ../osm/OpenSoundMeter.pro CONFIG+=release QMAKE_APPLE_DEVICE_ARCHS=${{ matrix.arch }}
           make -j"$(sysctl -n hw.ncpu)"
+          lipo -archs OpenSoundMeter.app/Contents/MacOS/OpenSoundMeter
 
       - name: Package dmg
         run: |
           cd build
-          "$(brew --prefix qt@5)/bin/macdeployqt" OpenSoundMeter.app -qmldir=../osm/qml -always-overwrite
+          macdeployqt OpenSoundMeter.app -qmldir=../osm/qml -always-overwrite
           # macdeployqt rewrites the binaries, which breaks their signatures; Apple Silicon
           # won't start unsigned code, so sign ad hoc (there is no Developer ID here)
           codesign --force --deep --sign - --entitlements ../osm/info.entitlements OpenSoundMeter.app

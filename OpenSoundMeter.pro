@@ -289,11 +289,15 @@ HEADERS += \
     src/container/array.h
 
 #math
-equals(QT_ARCH, "arm64")|equals(QT_ARCH, "arm") {
-    message("Building for: ARM ($${QT_ARCH})")
+# Qt's official macOS binaries are universal: build one architecture at a time, e.g.
+# qmake QMAKE_APPLE_DEVICE_ARCHS=x86_64, and pick the math for that architecture
+OSM_ARCH = $$QT_ARCH
+macx:!isEmpty(QMAKE_APPLE_DEVICE_ARCHS): OSM_ARCH = $$QMAKE_APPLE_DEVICE_ARCHS
+equals(OSM_ARCH, "arm64")|equals(OSM_ARCH, "arm") {
+    message("Building for: ARM ($${OSM_ARCH})")
     HEADERS += src/armmath.h
 } else {
-    message("Building for: x64")
+    message("Building for: x64 ($${OSM_ARCH})")
     HEADERS += src/math/ssemath.h
     SOURCES += src/math/ssemath.cpp
 }
@@ -535,14 +539,17 @@ isEqual(GRAPH, "OPENGL") {
 #    HEADERS += ../libcwrap.h
 #}
 
-# Special rules for deployment on Linux for AppImage
 unix:!macx:!ios:CONFIG(release, debug|release) {
+    QMAKE_CXXFLAGS_RELEASE += -fno-fast-math
+}
+
+# Special rules for deployment on Linux for AppImage (linuxdeployqt). CI packages with
+# linuxdeploy instead and turns this off with CONFIG+=no_appimage.
+unix:!macx:!ios:CONFIG(release, debug|release):!no_appimage {
     QMAKE_POST_LINK += $$QMAKE_COPY $$PWD/OpenSoundMeter.desktop $$OUT_PWD/OpenSoundMeter_\\"$$APP_GIT_VERSION\\".desktop
     QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/icons/white.png $$OUT_PWD
     QMAKE_POST_LINK += && $$QMAKE_COPY $$PWD/linuxdeployosm.sh $$OUT_PWD
     QMAKE_POST_LINK += && chmod u+x $$OUT_PWD/linuxdeployosm.sh && $$OUT_PWD/linuxdeployosm.sh $$APP_GIT_VERSION $$PWD $$[QT_INSTALL_BINS]
-
-    QMAKE_CXXFLAGS_RELEASE += -fno-fast-math
 }
 
 # developed and tested on Qt 6.12 LTS; 6.8 LTS is the oldest that has the native Controls menu bar
