@@ -182,13 +182,19 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.arch }}
-    # Qt's macOS binaries are universal, so both architectures build on the Apple Silicon
-    # runner; the Intel build is cross-compiled
-    runs-on: macos-15
+    # Each architecture builds on its own runner pool: the macos-15 arm64 pool often has no free
+    # runner ("not acquired ... after multiple attempts"). Qt's macOS binaries are universal, and
+    # QMAKE_APPLE_DEVICE_ARCHS picks the architecture. macos-15-intel is the last Intel image
+    # (planned retirement: August 2027); after that, cross-compile x86_64 on arm64 again.
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x86_64]
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x86_64
+            runner: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
