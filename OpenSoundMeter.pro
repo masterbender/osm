@@ -352,7 +352,9 @@ win32 {
         DEFINES += USE_ASIO
         message("Add ASIO driver Support")
 
+        # the SDK root too: SDK 2.3.5 includes "host/pc/asiolist.h" and "common/iasiodrv.h"
         INCLUDEPATH += \
+            $$PWD/../asiosdk \
             $$PWD/../asiosdk/common \
             $$PWD/../asiosdk/host \
             $$PWD/../asiosdk/host/pc
