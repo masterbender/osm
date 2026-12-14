@@ -85,6 +85,8 @@ SeriesesItem *SeriesesItem::constructFromGroup(const std::shared_ptr<GroupType> 
     auto groupItem = new SeriesesItem(this, m_plot);
     groupItem->connectSources(group->sourceList());
     groupItem->setGroupUuid(group->uuid());
+    // a hidden group (e.g. one loaded from a project) starts hidden
+    groupItem->setVisible(group->active());
 
     connect(group.get(), &Abstract::Source::beforeDestroy, groupItem, [ = ](auto) {
         groupItem->clear();

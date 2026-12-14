@@ -57,6 +57,13 @@ Work branch: `gui-refresh-workspace`. To build and run locally, use `./dev.sh` (
 - ✅ Compact rows for stored traces, math, filters, EQ, windowing, standard lines, groups and remote items (`workspace/SourceRow.qml`): colour line (click to show/hide), name, a short detail (corner frequency, band count, phon, host…), clone/delete on hover, › to open groups and equalizers
 - ✅ Sections: Live measurements · Math & filters · Groups · Stored, with counts. The sections are a view (`SourceModel.sectioned`): the list's own order, used for plotting and saving, is unchanged. Drag-to-reorder works within a section; dropping on a group row still moves a source into the group.
 - ✅ Group drill-down header: back button, colour, name, source count; click for settings, drop a source on it to move it out. Empty groups and equalizers show a hint.
+- ✅ Groups as folders (e.g. "Subwoofer L", "Front R" for stored captures):
+  - ✅ The chevron on a group row expands it in place: its sources show indented below it, along a line in the group's colour; groups nest. The expanded state is saved with the project. › and double click still open the group on its own page.
+  - ✅ Right-click a source: Move to group ▸ (every group, nested ones indented), New group with this source (opens its settings to name it), Move out of group (one level up). Dropping a source on a group row uses the same move, from any level. Not offered for an equalizer's bands.
+  - ✅ A group holding only stored captures is listed under Stored; with live measurements or math in it, under Groups.
+  - ✅ The group's colour line hides or shows all its sources on the plots; a hidden group is dimmed. Fix: a group saved hidden drew its sources again after loading.
+  - ✅ Fixes found on the way: a list's count didn't update when a source was removed; `Source::destroy()` cut QML's `destroyed()` watch (Qt 6 warning).
+  - ✅ Tried by hand on macOS.
 - ⬜ "Open library" link next to "Stored" (depends on phase 6)
 - ✅ Target curve row (`TargetTrace.qml`) in the source-row style under a "Target" heading, below the source list: the colour line shows or hides the curve, the detail is the preset, a click opens its settings and the row is highlighted while they are open. Replaces the Material colour checkbox (`MulticolorCheckBox.qml`, removed).
 

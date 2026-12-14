@@ -75,7 +75,8 @@ QVariant SourceModel::data(const QModelIndex &index, int role) const
         break;
 
     case SectionRole:
-        r.setValue(section(source));
+        // the section the row is placed in (a group's content may have changed since)
+        r.setValue(j < m_ranks.size() && m_sectioned ? sectionName(m_ranks[j]) : section(source));
         break;
     }
 
@@ -133,28 +134,46 @@ void SourceModel::setList(SourceList *list)
         emit listChanged();
     }
 
-    m_order = orderFor(listSections());
+    m_ranks = listSections();
+    m_order = orderFor(m_ranks);
     m_moveAnnounced = false;
     applyOrder(m_order);
+    m_watched.clear();
 
     if (m_list) {
+        if (m_sectioned) {
+            watchGroups(m_list);
+        }
         // The item is already in the list here, but the rows still follow m_order,
         // so announcing the insert now is consistent for the views.
-        connect(m_list, &SourceList::postItemAppended, this, [ = ](auto) {
-            auto order = orderFor(listSections());
+        // These keep the sections the rows already have and only add, drop or move one row:
+        // a group that changes section with its content is moved by refreshSections().
+        connect(m_list, &SourceList::postItemAppended, this, [ = ](const Shared::Source &item) {
+            auto ranks = m_ranks;
+            ranks.append(m_sectioned ? sectionRank(section(item)) : 0);
+            auto order = orderFor(ranks);
             const int row = order.indexOf(m_list->size() - 1);
             beginInsertRows(QModelIndex(), row, row);
+            m_ranks = ranks;
             m_order = order;
             endInsertRows();
             applyOrder(m_order);
+            if (m_sectioned) {
+                watchGroups(m_list);
+            }
         });
 
         connect(m_list, &SourceList::preItemRemoved, this, [ = ](auto uuid) {
-            const int row = m_order.indexOf(m_list->getIndexByUUid(uuid));
+            m_removedIndex = m_list->getIndexByUUid(uuid);
+            const int row = m_order.indexOf(m_removedIndex);
             beginRemoveRows(QModelIndex(), row, row);
         });
         connect(m_list, &SourceList::postItemRemoved, this, [ = ]() {
-            m_order = orderFor(listSections());
+            if (m_removedIndex >= 0 && m_removedIndex < m_ranks.size()) {
+                m_ranks.removeAt(m_removedIndex);
+            }
+            m_removedIndex = -1;
+            m_order = orderFor(m_ranks);
             endRemoveRows();
             applyOrder(m_order);
         });
@@ -162,13 +181,14 @@ void SourceModel::setList(SourceList *list)
         // SourceList::move takes the item at `from` and inserts it at `to`.
         // Items keep their section, so this is a single row move here as well.
         connect(m_list, &SourceList::preItemMoved, this, [ = ](int from, int to) {
-            auto ranks = listSections();
+            auto ranks = m_ranks;
             if (from < 0 || from >= ranks.size() || to < 0 || to >= ranks.size()) {
                 return;
             }
             const int moved = ranks.takeAt(from);
             ranks.insert(to, moved);
             const auto order = orderFor(ranks);
+            m_movedRanks = ranks;
 
             const int oldRow = m_order.indexOf(from);
             const int newRow = order.indexOf(to);
@@ -178,7 +198,11 @@ void SourceModel::setList(SourceList *list)
             }
         });
         connect(m_list, &SourceList::postItemMoved, this, [ = ]() {
-            m_order = orderFor(listSections());
+            if (m_movedRanks.size() == m_ranks.size()) {
+                m_ranks = m_movedRanks;
+            }
+            m_movedRanks.clear();
+            m_order = orderFor(m_ranks);
             if (m_moveAnnounced) {
                 m_moveAnnounced = false;
                 endMoveRows();
@@ -231,7 +255,10 @@ int SourceModel::rowOf(int listIndex) const noexcept
 QString SourceModel::sectionAt(int row) const noexcept
 {
     const int index = listIndex(row);
-    return index < 0 || !m_list ? QString() : section(m_list->get(index));
+    if (index < 0 || !m_list) {
+        return QString();
+    }
+    return index < m_ranks.size() && m_sectioned ? sectionName(m_ranks[index]) : section(m_list->get(index));
 }
 
 void SourceModel::check(const int &index, const bool &checked) noexcept
@@ -344,9 +371,13 @@ void SourceModel::setSectioned(bool sectioned)
     }
     beginResetModel();
     m_sectioned = sectioned;
-    m_order = orderFor(listSections());
+    m_ranks = listSections();
+    m_order = orderFor(m_ranks);
     endResetModel();
     applyOrder(m_order);
+    if (m_sectioned && m_list) {
+        watchGroups(m_list);
+    }
     emit sectionedChanged();
 }
 
@@ -354,6 +385,30 @@ QVariantMap SourceModel::sectionCounts() const noexcept
 {
     return m_sectionCounts;
 }
+
+namespace {
+/// a group holding stored traces only (nested groups may be empty) is listed with them
+bool holdsStoredOnly(const SourceList *list, bool top)
+{
+    if (top && list->size() == 0) {
+        return false;
+    }
+    for (auto &item : list->items()) {
+        if (!item) {
+            continue;
+        }
+        const auto type = item->objectName();
+        if (type == "Stored" || type == "RemoteStored") {
+            continue;
+        }
+        auto group = std::dynamic_pointer_cast<Source::Group>(item);
+        if (!group || !holdsStoredOnly(group->sourceList(), false)) {
+            return false;
+        }
+    }
+    return true;
+}
+} // namespace
 
 QString SourceModel::section(const Shared::Source &source) noexcept
 {
@@ -367,10 +422,24 @@ QString SourceModel::section(const Shared::Source &source) noexcept
     if (type == "Stored" || type == "RemoteStored") {
         return "stored";
     }
-    if (type == "Group" || type == "RemoteGroup") {
+    if (type == "Group") {
+        auto group = std::dynamic_pointer_cast<Source::Group>(source);
+        return group && holdsStoredOnly(group->sourceList(), true) ? "stored" : "groups";
+    }
+    if (type == "RemoteGroup") {
         return "groups";
     }
     return "math"; // Union, Windowing, Filter, Equalizer, StandardLine, other remote items
+}
+
+QString SourceModel::sectionName(int rank) noexcept
+{
+    switch (rank) {
+    case 0: return "live";
+    case 1: return "math";
+    case 2: return "groups";
+    }
+    return "stored";
 }
 
 int SourceModel::sectionRank(const QString &section) noexcept
@@ -412,13 +481,53 @@ void SourceModel::applyOrder(const QVector<int> &order)
     }
     QVariantMap counts;
     for (auto index : order) {
-        auto key = section(m_list->get(index));
+        auto key = index < m_ranks.size() ? sectionName(m_ranks[index]) : section(m_list->get(index));
         counts[key] = counts.value(key, 0).toInt() + 1;
     }
     if (counts != m_sectionCounts) {
         m_sectionCounts = counts;
         emit sectionCountsChanged();
     }
+}
+
+void SourceModel::watchGroups(const SourceList *list)
+{
+    for (auto &item : list->items()) {
+        auto group = std::dynamic_pointer_cast<Source::Group>(item);
+        if (!group) {
+            continue;
+        }
+        const SourceList *groupList = group->sourceList();
+        if (!m_watched.contains(groupList)) {
+            m_watched.insert(groupList);
+            // queued: the group's list is still busy with the change when these fire
+            connect(groupList, &SourceList::postItemAppended, this, &SourceModel::refreshSections,
+                    Qt::QueuedConnection);
+            connect(groupList, &SourceList::postItemRemoved, this, &SourceModel::refreshSections,
+                    Qt::QueuedConnection);
+            connect(groupList, &QObject::destroyed, this, [this, groupList]() {
+                m_watched.remove(groupList);
+            });
+        }
+        watchGroups(groupList);
+    }
+}
+
+void SourceModel::refreshSections()
+{
+    if (!m_sectioned || !m_list) {
+        return;
+    }
+    watchGroups(m_list);
+    auto ranks = listSections();
+    if (ranks != m_ranks) {
+        // a group changed section: rare (a user action), so a reset is fine
+        beginResetModel();
+        m_ranks = ranks;
+        m_order = orderFor(m_ranks);
+        endResetModel();
+    }
+    applyOrder(m_order);
 }
 
 bool SourceModel::unrollGroups() const

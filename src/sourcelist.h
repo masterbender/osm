@@ -77,6 +77,18 @@ public:
     Q_INVOKABLE bool importWav(const QUrl &fileName) ;
     Q_INVOKABLE bool move(int from, int to) noexcept;
     Q_INVOKABLE void moveToGroup(QUuid targetId, QUuid groupId) noexcept;
+
+    /// Grouping, called on the top list. A source can be anywhere in the tree of groups.
+    /// list that holds `id` directly: this one or the list of a (nested) group; null if none
+    SourceList *containerOf(const QUuid &id) const noexcept;
+    /// move `target` into the group `groupId`, or to this list when `groupId` is null
+    Q_INVOKABLE bool moveInto(const QUuid &target, const QUuid &groupId) noexcept;
+    /// move `target` one level up, next to the group it is in
+    Q_INVOKABLE bool moveOutOfGroup(const QUuid &target) noexcept;
+    /// new group next to `target`, with `target` moved into it
+    Q_INVOKABLE Shared::Source newGroupWith(const QUuid &target) noexcept;
+    /// groups `target` can move into, in list order: { uuid, name, color, depth }
+    Q_INVOKABLE QVariantList groupTargets(const QUuid &target) const noexcept;
     Q_INVOKABLE int indexOf(const Shared::Source &item) const noexcept;
     Q_INVOKABLE int indexOf(const QUuid &id) const noexcept;
 

@@ -42,6 +42,12 @@ ListView {
     property bool showAdd: true
     /// shown when the list is empty (an opened group or equalizer)
     property string emptyText: ""
+    /// the sources of an expanded group, inside its row: no sections, no scrolling of its own
+    property bool nested: false
+    /// height a nested list needs for all its rows (or for emptyText)
+    readonly property real nestedHeight: count === 0 && emptyText.length > 0 ? emptyLabel.implicitHeight : contentHeight
+    /// rows can be moved between groups (the top list and groups; not an equalizer's bands)
+    property bool allowGrouping: true
 
     readonly property var sectionTitles: ({
         "live":   qsTr("Live measurements"),
@@ -135,14 +141,66 @@ ListView {
 
     spacing: 0
     reuseItems: false
+    interactive: !nested
+    // a nested list is as high as its rows, so build them all
+    cacheBuffer: nested ? 100000 : 320
     model: SourceModel {
         id: sourceModel
         unrollGroups: false
-        sectioned: true
+        sectioned: !sideList.nested
         list: sources
     }
 
-    section.property: "section"
+    /// right-click menu of a row: move it between groups
+    Menu {
+        id: rowMenu
+        property var target: null          // Shared::Source of the row
+        property var groups: []            // sourceList.groupTargets(): { uuid, name, color, depth }
+        readonly property bool inGroup: sideList.sources !== sourceList
+
+        function openFor(source) {
+            target = source;
+            groups = sourceList.groupTargets(source.uuid);
+            popup();
+        }
+
+        Menu {
+            id: moveMenu
+            title: qsTr("Move to group")
+            MenuItem {
+                text: qsTr("No other groups")
+                enabled: false
+                visible: rowMenu.groups.length === 0
+                height: visible ? implicitHeight : 0
+            }
+            Instantiator {
+                model: rowMenu.groups
+                delegate: MenuItem {
+                    text: "    ".repeat(modelData.depth) + modelData.name
+                    onTriggered: sourceList.moveInto(rowMenu.target.uuid, modelData.uuid)
+                }
+                onObjectAdded: function (index, object) { moveMenu.insertItem(index + 1, object); }
+                onObjectRemoved: function (index, object) { moveMenu.removeItem(object); }
+            }
+        }
+        MenuItem {
+            text: qsTr("New group with this source")
+            onTriggered: {
+                var group = sourceList.newGroupWith(rowMenu.target.uuid);
+                if (group && group.data) {
+                    applicationWindow.properiesbar.open(group, "qrc:/workspace/GroupInspector.qml");
+                }
+            }
+        }
+        MenuItem {
+            text: qsTr("Move out of group")
+            visible: rowMenu.inGroup
+            height: visible ? implicitHeight : 0
+            onTriggered: sourceList.moveOutOfGroup(rowMenu.target.uuid)
+        }
+    }
+
+    section.property: sideList.nested ? "" : "section"
     section.criteria: ViewSection.FullString
     section.delegate: Item {
         width: sideList.width
@@ -209,6 +267,11 @@ ListView {
             property int swipeStart: 0
             property var source: model.source
             readonly property string sectionName: model.section
+            /// the list this row is in: rows only reorder within their own list
+            readonly property var ownerView: sideList
+            /// an expanded group's row is taller: hover only counts on its header
+            readonly property bool rowHovered: containsMouse &&
+                                               !(loaded.item && loaded.item.headerHeight && mouseY > loaded.item.headerHeight)
             readonly property bool isCard: loaded.item && loaded.item.isCard === true
             readonly property bool isRow: loaded.item && loaded.item.isRow === true
             // cards and rows show clone/delete on hover only, at the size and offset they ask for
@@ -267,8 +330,12 @@ ListView {
                     sideList.currentIndex = index;
                     sideList.forceActiveFocus();
                 }
-                if (sideList.currentIndex === index && e.button === Qt.RightButton) {
-                    sideList.currentIndex = -1
+                if (e.button === Qt.RightButton) {
+                    if (sideList.allowGrouping && dragArea.source && dragArea.source.data) {
+                        rowMenu.openFor(dragArea.source);
+                    } else if (sideList.currentIndex === index) {
+                        sideList.currentIndex = -1
+                    }
                 }
             }
 
@@ -309,7 +376,7 @@ ListView {
                     id: loaded
                     property var modelData: dragArea.source
                     property bool modelHighlight: index == sideList.currentIndex
-                    property bool modelHovered: dragArea.containsMouse
+                    property bool modelHovered: dragArea.rowHovered
                     sourceComponent: {
                             switch(model.name) {
                                 case "Measurement": return measurementDelegate;
@@ -357,7 +424,7 @@ ListView {
                     // Material's vertical padding leaves no room for the glyph in a 24 px row button
                     topPadding: dragArea.isRow ? 0 : undefined
                     bottomPadding: dragArea.isRow ? 0 : undefined
-                    opacity: dragArea.hoverActions && !dragArea.containsMouse ? 0 : 1
+                    opacity: dragArea.hoverActions && !dragArea.rowHovered ? 0 : 1
                     flat: true
                     font.pixelSize: dragArea.isRow ? 12 : 14
                     visible: (dragArea.source && dragArea.source.data ? dragArea.source.data.cloneable : false)
@@ -395,7 +462,7 @@ ListView {
                     // Material's vertical padding leaves no room for the glyph in a 24 px row button
                     topPadding: dragArea.isRow ? 0 : undefined
                     bottomPadding: dragArea.isRow ? 0 : undefined
-                    opacity: dragArea.hoverActions && !dragArea.containsMouse ? 0 : 1
+                    opacity: dragArea.hoverActions && !dragArea.rowHovered ? 0 : 1
                     flat: true
                     font.pixelSize: dragArea.isRow ? 12 : 14
                     rightPadding: dragArea.isRow ? 0 : 4
@@ -443,8 +510,9 @@ ListView {
                     if (dragArea.source.objectName === "Group") {
                         return;
                     }
-                    // rows only move within their section; sections follow the source type
-                    if (!drag.source || drag.source.sectionName !== dragArea.sectionName) {
+                    // rows only move within their list and section; sections follow the source type
+                    if (!drag.source || drag.source.ownerView !== sideList ||
+                            drag.source.sectionName !== dragArea.sectionName) {
                         return;
                     }
                     sources.move(
@@ -452,10 +520,8 @@ ListView {
                             sourceModel.listIndex(dragArea.DelegateModel.itemsIndex))
                 }
                 onDropped: {
-                    if (dragArea.source.objectName === "Group") {
-                        sources.moveToGroup(
-                                drag.source.source.uuid,
-                                   dragArea.source.uuid)
+                    if (dragArea.source.objectName === "Group" && drag.source && drag.source.source) {
+                        sourceList.moveInto(drag.source.source.uuid, dragArea.source.uuid);
                     }
                 }
             }
@@ -467,6 +533,7 @@ ListView {
     }
 
     Label {
+        id: emptyLabel
         visible: sideList.emptyText.length > 0 && sideList.count === 0
         width: sideList.width
         topPadding: 8
@@ -478,7 +545,7 @@ ListView {
         font.pixelSize: Theme.fontSizeSmall
     }
 
-    ScrollIndicator.vertical: ScrollIndicator {}
+    ScrollIndicator.vertical: ScrollIndicator { visible: !sideList.nested }
     onCurrentIndexChanged: sources.selectedIndex = sourceModel.listIndex(currentIndex)
     currentIndex: -1
     highlight: Rectangle {
@@ -504,6 +571,7 @@ ListView {
     }
 
     Shortcut {
+        enabled: !sideList.nested
         sequence: "Ctrl+5"
         onActivated: {
             sourceModel.layoutChanged();

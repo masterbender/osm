@@ -19,6 +19,7 @@
 #define SOURCEMODEL_H
 
 #include <QAbstractListModel>
+#include <QSet>
 #include "abstract/source.h"
 
 class SourceList;
@@ -119,13 +120,21 @@ signals:
 
 private:
     static int sectionRank(const QString &section) noexcept;
+    static QString sectionName(int rank) noexcept;
     QVector<int> listSections() const;
     QVector<int> orderFor(const QVector<int> &ranks) const;
     void applyOrder(const QVector<int> &order);
+    /// a group moves between "groups" and "stored" with its content: watch the groups' lists
+    void watchGroups(const SourceList *list);
+    void refreshSections();
 
     SourceList *m_list;
     bool m_sectioned;
     QVector<int> m_order;           // row -> list index
+    QVector<int> m_ranks;           // section rank of each list index, as m_order was built
+    QVector<int> m_movedRanks;      // m_ranks after the pending list move
+    int m_removedIndex = -1;        // list index of the pending removal
+    QSet<const SourceList *> m_watched;
     bool m_moveAnnounced;           // beginMoveRows was called for the pending list move
     QVariantMap m_sectionCounts;
     QUuid m_filter;

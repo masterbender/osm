@@ -37,4 +37,9 @@ InspectorPage {
     Hint {
         text: qsTr("Group of %n source(s).", "", page.dataObjectData ? page.dataObjectData.size : 0)
     }
+
+    Hint {
+        text: qsTr("Right-click a source in the list to move it into a group or out of it. " +
+                   "The group's colour line shows or hides all its sources on the plots.")
+    }
 }

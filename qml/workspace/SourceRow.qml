@@ -38,6 +38,9 @@ Item {
     property string icon: ""            // glyph from the "Osm" icon font, shown before the name
     property string detail: ""          // short muted text after the name
     property bool drillable: false      // shows › to open the item's own source list
+    property bool expandable: false     // shows a chevron that expands the row in place
+    property bool expanded: false
+    signal expandToggled()
     property string title: dataModelData ? dataModelData.name : ""
     /// keep room on hover for the clone and delete buttons SourceLayout overlays
     property bool reserveActions: true
@@ -69,6 +72,31 @@ Item {
             anchors.rightMargin: row.hovered && row.reserveActions ? row.actionsRightMargin + 2 * row.actionSize + 10 :
                                                                      (row.drillable ? 30 : 8)
             spacing: 6
+
+            AbstractButton {
+                id: chevron
+                visible: row.expandable
+                implicitWidth: 16
+                implicitHeight: 24
+                hoverEnabled: true
+                onClicked: row.expandToggled()
+                ToolTip.visible: hovered
+                ToolTip.delay: 600
+                ToolTip.text: row.expanded ? qsTr("Collapse") : qsTr("Expand")
+                background: Rectangle {
+                    radius: Theme.radiusSmall
+                    color: chevron.hovered ? Theme.selected : "transparent"
+                }
+                contentItem: Label {
+                    text: "›"
+                    rotation: row.expanded ? 90 : 0
+                    font.pixelSize: 15
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: Theme.textMuted
+                    Behavior on rotation { NumberAnimation { duration: 120 } }
+                }
+            }
 
             AbstractButton {
                 id: toggle

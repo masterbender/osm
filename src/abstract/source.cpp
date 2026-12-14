@@ -16,6 +16,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <QMetaMethod>
 #include "source.h"
 
 namespace Abstract {
@@ -41,7 +42,15 @@ Shared::Source Source::store()
 void Source::destroy()
 {
     emit beforeDestroy(this);
-    disconnect();
+    // drop every receiver, but keep destroyed(): QML watches it for the objects it holds,
+    // and Qt 6 warns when a wildcard disconnect() cuts it
+    const auto *meta = metaObject();
+    for (int i = QObject::staticMetaObject.methodOffset(); i < meta->methodCount(); ++i) {
+        const auto method = meta->method(i);
+        if (method.methodType() == QMetaMethod::Signal && method.name() != "destroyed") {
+            QObject::disconnect(this, method, nullptr, QMetaMethod());
+        }
+    }
 }
 
 QJsonObject Source::toJSON() const noexcept
